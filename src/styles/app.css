@@ -1443,13 +1443,29 @@ html[data-rule="sweep"] .rule-demo i {
 html[data-rule="pulse"] .bs-row + .bs-row:not(.active)::before,
 html[data-rule="sweep"] .bs-row + .bs-row:not(.active)::before { animation-play-state: paused; }
 
-/* Minimal keeps the separation and drops the colour: ink, not accent. */
-html[data-ui="minimal"] .shelf + .shelf::before,
-html[data-ui="minimal"] .bs-row + .bs-row::before {
-  background: linear-gradient(90deg,
-    color-mix(in srgb, var(--text) 8%, transparent) 0%,
-    color-mix(in srgb, var(--text) 30%, transparent) 62%,
-    color-mix(in srgb, var(--text) 48%, transparent) 100%);
+/* The second shape: thin at both ends, full weight in the middle, like a drawn flourish. The colour
+   has to turn round with it, so the stops live in --rule-ink and every rule above reads that one
+   variable rather than naming a gradient of its own. Minimal swaps accent for ink the same way. */
+html[data-ruleshape="spindle"] { --rule-h: 8px; --rule-ink:
+  color-mix(in srgb, var(--accent) 8%, transparent) 0%,
+  color-mix(in srgb, var(--accent) 55%, transparent) 26%,
+  color-mix(in srgb, var(--accent) 96%, transparent) 50%,
+  color-mix(in srgb, var(--accent) 55%, transparent) 74%,
+  color-mix(in srgb, var(--accent) 8%, transparent) 100%; }
+html[data-ui="minimal"] { --rule-ink:
+  color-mix(in srgb, var(--text) 8%, transparent) 0%,
+  color-mix(in srgb, var(--text) 30%, transparent) 62%,
+  color-mix(in srgb, var(--text) 48%, transparent) 100%; }
+html[data-ui="minimal"][data-ruleshape="spindle"] { --rule-ink:
+  color-mix(in srgb, var(--text) 6%, transparent) 0%,
+  color-mix(in srgb, var(--text) 30%, transparent) 26%,
+  color-mix(in srgb, var(--text) 48%, transparent) 50%,
+  color-mix(in srgb, var(--text) 30%, transparent) 74%,
+  color-mix(in srgb, var(--text) 6%, transparent) 100%; }
+html[data-ruleshape="spindle"] .shelf + .shelf::before,
+html[data-ruleshape="spindle"] .bs-row + .bs-row::before,
+html[data-ruleshape="spindle"] .rule-demo i {
+  clip-path: polygon(0 47%, 50% 0, 100% 47%, 100% 53%, 50% 100%, 0 53%);
 }
 
 /* The line stays, the movement goes. */

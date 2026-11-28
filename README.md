@@ -219,12 +219,15 @@ Default app shortcuts: Ctrl+B Big Screen, Ctrl+F search, F5 rescan, Ctrl+, setti
 
 ## The line between rows
 
-Settings → Appearance → Rows draws a divider between the rows of games, on Home and in Big Screen alike. It is a
-hairline where it starts and full weight where it ends, thickening as it crosses the screen, which is the same
-thin-to-thick stroke Lumen's own mark is drawn with. A border cannot change weight along its length, so the line is
-a tapered shape rather than a rule, and it takes the accent colour you chose.
+Settings → Appearance → Rows draws a divider between the rows of games, on Home and in Big Screen alike. A border
+cannot change weight along its length, so the line is a tapered shape rather than a rule, and it takes the accent
+colour you chose, faint where it is thin and full where it is thick.
 
-Four choices: **None** leaves the rows as they were, **Still** just draws the line, **Breathing** lets it rise and
+Two shapes. **Thin to thick** is a hairline where it starts and full weight where it ends, the same stroke Lumen's
+own mark is drawn with. **Thick in the middle** is thin at both ends and full weight halfway across, so it reads as
+a flourish between two rows rather than an arrow pointing one way.
+
+Four choices for what it does: **None** leaves the rows as they were, **Still** just draws the line, **Breathing** lets it rise and
 fall, and **Sweep** runs a light along it from the thin end to the thick one. Breathing is the default. In Big
 Screen only the row you are on moves, so the screen has one thing breathing on it and not six, and the line above
 that row carries a soft glow. In Minimal the line stays but drops the colour and is drawn in ink. Reduce motion

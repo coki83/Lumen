@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   shortcuts: { ...DEFAULT_SHORTCUTS },
   ui: 'full',
   rowRule: 'pulse',
+  rowRuleShape: 'taper',
   overlay: false,
   overlayWhen: 'game',
   overlayLevel: 'graphs',

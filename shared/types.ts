@@ -189,6 +189,8 @@ export interface Settings {
   cardStyle?: CardStyle;
   /** The line between rows: how it is drawn, and whether it moves. */
   rowRule?: 'off' | 'line' | 'pulse' | 'sweep';
+  /** The divider's shape: thin-to-thick, or thin at both ends and thick in the middle. */
+  rowRuleShape?: 'taper' | 'spindle';
   /** The look of the vibes card on Home, in both views. */
   vibesStyle?: VibesStyle;
   /** Which mood the vibes card uses, or 'auto' to rotate. */

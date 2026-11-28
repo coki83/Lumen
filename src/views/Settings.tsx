@@ -107,10 +107,15 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
                 <Segmented value={s.rowRule ?? 'pulse'} onChange={(v) => set({ rowRule: v as 'off' | 'line' | 'pulse' | 'sweep' })}
                   options={[{ value: 'off', label: 'None' }, { value: 'line', label: 'Still' }, { value: 'pulse', label: 'Breathing' }, { value: 'sweep', label: 'Sweep' }]} />
               </label>
+              <label className="row"><span className="lbl">Shape</span>
+                <Segmented value={s.rowRuleShape ?? 'taper'} onChange={(v) => set({ rowRuleShape: v as 'taper' | 'spindle' })}
+                  options={[{ value: 'taper', label: 'Thin to thick' }, { value: 'spindle', label: 'Thick in the middle' }]} />
+              </label>
               <div className="rule-demo" aria-hidden><i /></div>
               <p className="hint">
-                A line between the rows of games, on Home and in Big Screen: a hairline at the left that thickens
-                as it goes, like the stroke in Lumen's own mark. Breathing lets it rise and fall where you are,
+                A line between the rows of games, on Home and in Big Screen. Thin to thick is a hairline at the
+                left that thickens as it goes, like the stroke in Lumen's own mark; Thick in the middle is thin at
+                both ends and full weight halfway across. Breathing lets it rise and fall where you are,
                 Sweep runs a light along it, and Still just draws it. In Big Screen only the row you are on moves.
                 Reduce motion keeps the line and stops it moving.
               </p>

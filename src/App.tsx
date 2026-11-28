@@ -41,6 +41,7 @@ function useTheme() {
     root.dataset.motion = s.reduceMotion ? 'reduce' : 'full';
     root.dataset.ui = s.ui ?? 'full';
     root.dataset.rule = s.rowRule ?? 'pulse';
+    root.dataset.ruleshape = s.rowRuleShape ?? 'taper';
     root.dataset.bg = s.background;
   }, [s]);
 }
