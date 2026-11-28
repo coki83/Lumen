@@ -346,6 +346,7 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
               <Temps always />
               <TempCheck />
               <p className="hint">Lumen reads what Windows itself can answer, and installs nothing to do it: drive temperatures through the storage counters, the graphics card through the NVIDIA driver, and on some boards a rough CPU thermal zone. A per-core CPU reading and a motherboard reading need a kernel driver that Windows does not offer, so most desktops show fewer lines than a dedicated monitoring tool would. If you already run one that publishes over WMI, its readings are picked up here too.</p>
+              <OverlaySettings />
               <h4>{tx('Drive space')}</h4>
               <Drives counts={driveCounts(library.games)} />
               <p className="hint">How much room is left on every drive Windows can see, read again every half minute. The count is how many of your installed games sit on that drive. The bar turns amber under a fifth left and red under a tenth, so you can see before a download that a drive is nearly full.</p>
@@ -510,6 +511,51 @@ function ControlsTab() {
         <button className="btn" onClick={() => { set({ keyBindings: { ...DEFAULT_KEYS }, padBindings: { ...DEFAULT_PAD }, shortcuts: { ...DEFAULT_SHORTCUTS } }); notify('Controls reset'); }}>Reset all to defaults</button>
       </div>
       <VoiceSettings />
+    </>
+  );
+}
+
+/** The performance overlay over your games: the switch, where it sits and how much it shows. */
+function OverlaySettings() {
+  const { settings: s, saveSettings: set } = useLumen();
+  const on = !!s.overlay;
+  return (
+    <>
+      <h4>Performance overlay</h4>
+      <p className="hint">
+        A small panel over your game with the frame rate, the share of the processor in use, memory and
+        temperature, each with the shape it has been making over the last minute. It never takes focus and
+        every click goes straight through it.
+      </p>
+      <Toggle label="Show the overlay" checked={on} onChange={(v) => set({ overlay: v })} />
+      {on && <>
+        <label className="row"><span className="lbl">When</span>
+          <Segmented value={s.overlayWhen ?? 'game'} onChange={(v) => set({ overlayWhen: v as 'game' | 'always' })}
+            options={[{ value: 'game', label: 'In a game' }, { value: 'always', label: 'Always' }]} />
+        </label>
+        <p className="hint">“In a game” means whenever Lumen is not the window you are using, so it goes away the moment you come back here.</p>
+        <label className="row"><span className="lbl">How much</span>
+          <Segmented value={s.overlayLevel ?? 'graphs'} onChange={(v) => set({ overlayLevel: v as 'compact' | 'full' | 'graphs' })}
+            options={[{ value: 'compact', label: 'One line' }, { value: 'full', label: 'Rows' }, { value: 'graphs', label: 'Graphs' }]} />
+        </label>
+        <label className="row"><span className="lbl">Corner</span>
+          <Segmented value={s.overlayCorner ?? 'tl'} onChange={(v) => set({ overlayCorner: v as 'tl' | 'tr' | 'bl' | 'br' })}
+            options={[{ value: 'tl', label: 'Top left' }, { value: 'tr', label: 'Top right' }, { value: 'bl', label: 'Bottom left' }, { value: 'br', label: 'Bottom right' }]} />
+        </label>
+        <Slider label="Size" value={s.overlayScale ?? 1} min={0.8} max={1.8} step={0.1} onChange={(v) => set({ overlayScale: v })} format={(v) => `${Math.round(v * 100)}%`} />
+        <Slider label="Read every" value={s.overlayEvery ?? 1} min={0.5} max={5} step={0.5} onChange={(v) => set({ overlayEvery: v })} format={(v) => `${v}s`} />
+        <Toggle label="Frames per second" hint="Read from RivaTuner Statistics Server, which MSI Afterburner installs. Without it the rest still shows." checked={s.overlayFps !== false} onChange={(v) => set({ overlayFps: v })} />
+        <div className="row-btns">
+          <button className="btn" onClick={() => api.overlayPeek(8)}>Show it for a few seconds</button>
+        </div>
+      </>}
+      <p className="hint">
+        What it cannot do: a game in <b>exclusive</b> full screen owns the display, and nothing outside it can
+        draw over it, Lumen included. Set the game to borderless or windowed full screen, which most now default
+        to, and the overlay is there. Frames are the one reading Windows will not give out: counting another
+        program's frames means putting code inside it, which Lumen will not do to your games, so it reads the
+        count RivaTuner Statistics Server already keeps if you run it. Everything else needs nothing installed.
+      </p>
     </>
   );
 }

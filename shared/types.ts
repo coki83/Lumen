@@ -122,6 +122,18 @@ export interface Settings {
   /** Keep Lumen on screen while a launcher installs: its main window is pushed down and Lumen
    *  comes back to the front as soon as the download starts. Windows only. */
   stayInLumen: boolean;
+  /** The performance overlay over your games: off until asked for. */
+  overlay: boolean;
+  /** 'game' shows it only while something else is in front, 'always' keeps it up. */
+  overlayWhen: 'game' | 'always';
+  overlayLevel: 'compact' | 'full' | 'graphs';
+  overlayCorner: 'tl' | 'tr' | 'bl' | 'br';
+  /** 0.8 to 1.6, for a TV across the room. */
+  overlayScale: number;
+  /** Seconds between readings. */
+  overlayEvery: number;
+  /** Ask RivaTuner Statistics Server for frames. Costs a reading a second; off keeps it quiet. */
+  overlayFps: boolean;
   /** How much of the interface is shown. 'full' is everything, 'minimal' strips it back. */
   ui: 'full' | 'minimal';
   /** Listen for "OK Lumen" and the spoken commands. Windows only, and off until asked for. */
@@ -243,6 +255,31 @@ export interface Download {
   bytesPerSecond?: number;
   /** Seconds left, when we can work it out. */
   eta?: number;
+}
+
+/** One reading for the performance overlay. */
+export interface PerfSample {
+  at: number;
+  /** Share of every core in use, 0-100. */
+  cpu: number;
+  ramUsed: number;
+  ramTotal: number;
+  cpuTemp?: number;
+  gpuTemp?: number;
+  /** Frames per second, when RivaTuner Statistics Server is running and watching something. */
+  fps?: number;
+  /** The program those frames belong to. */
+  fpsApp?: string;
+  /** Why there is no frame rate: 'rtss' means there is one. */
+  fpsSource?: 'rtss' | 'no-rtss' | 'no-app' | 'off-windows';
+}
+
+/** How the overlay is laid out. */
+export interface OverlayLook {
+  level: 'compact' | 'full' | 'graphs';
+  corner: 'tl' | 'tr' | 'bl' | 'br';
+  scale: number;
+  accent: string;
 }
 
 /** One temperature Windows (or a hardware monitor) will tell us about. */
@@ -417,6 +454,13 @@ export interface LumenApi {
   couchStatus(): Promise<CouchStatus>;
   couchSetup(on: boolean): Promise<CouchStatus>;
   couchOpen(what: 'anyfse' | 'openAnyFse' | 'omniconsole' | 'fseTool' | 'openFseTool' | 'gaming' | 'copyPath' | 'copyArg' | 'copyLink'): Promise<void>;
+  /** Puts the overlay up or takes it down to match the settings. Returns whether it is up. */
+  overlaySync(): Promise<boolean>;
+  /** Shows it for a few seconds whatever the settings say, for picking a corner. */
+  overlayPeek(seconds?: number): Promise<boolean>;
+  /** The overlay page listens with these; the rest of the app never needs them. */
+  onPerfSample(cb: (s: PerfSample) => void): () => void;
+  onPerfLook(cb: (l: OverlayLook) => void): () => void;
   voiceStart(titles: string[], allowLaunch: boolean): Promise<VoiceState>;
   voiceStop(): Promise<VoiceState>;
   voiceState(): Promise<VoiceState>;

@@ -1,0 +1,67 @@
+/* The performance overlay.
+   Its window is transparent and passes clicks through, so this file only ever draws. Everything is
+   sized from --ov-scale, because the same panel has to read on a monitor at arm's length and on a
+   television across a room. */
+
+:root {
+  --ov-scale: 1;
+  --ov-accent: #ff8a3d;
+  --ov-warm: #ff5a46;
+  --ov-ink: #f4f5f7;
+  --ov-dim: #a8acb6;
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; margin: 0; background: transparent; overflow: hidden; }
+.overlay-body { font-family: 'Inter', -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+.ov {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  gap: calc(5px * var(--ov-scale));
+  padding: calc(11px * var(--ov-scale)) calc(13px * var(--ov-scale));
+  border-radius: calc(12px * var(--ov-scale));
+  /* Dark enough to read over a bright game, open enough not to hide it. */
+  background: rgba(14, 14, 18, .62);
+  border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: 0 calc(8px * var(--ov-scale)) calc(26px * var(--ov-scale)) rgba(0, 0, 0, .45);
+  backdrop-filter: blur(calc(10px * var(--ov-scale)));
+  color: var(--ov-ink);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.ov-tl { top: calc(18px * var(--ov-scale)); left: calc(18px * var(--ov-scale)); }
+.ov-tr { top: calc(18px * var(--ov-scale)); right: calc(18px * var(--ov-scale)); }
+.ov-bl { bottom: calc(18px * var(--ov-scale)); left: calc(18px * var(--ov-scale)); }
+.ov-br { bottom: calc(18px * var(--ov-scale)); right: calc(18px * var(--ov-scale)); }
+
+/* A row is a name, a number and the shape it has been making. */
+.ov-row { display: grid; grid-template-columns: calc(38px * var(--ov-scale)) calc(66px * var(--ov-scale)) calc(104px * var(--ov-scale)); align-items: center; gap: calc(9px * var(--ov-scale)); }
+.ov-label { font-size: calc(11px * var(--ov-scale)); font-weight: 700; letter-spacing: .08em; color: var(--ov-dim); }
+.ov-value { font-size: calc(19px * var(--ov-scale)); font-weight: 700; line-height: 1; text-align: right; }
+.ov-value i { font-style: normal; font-size: calc(10px * var(--ov-scale)); font-weight: 600; color: var(--ov-dim); margin-left: calc(2px * var(--ov-scale)); }
+.ov-row.warm .ov-value { color: var(--ov-warm); }
+
+.ov-bar { height: calc(5px * var(--ov-scale)); border-radius: 999px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.ov-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ov-accent); transition: width .25s linear; }
+.ov-bar.empty { background: none; }
+.ov-row.warm .ov-bar i { background: var(--ov-warm); }
+
+.spark { width: 100%; height: calc(26px * var(--ov-scale)); display: block; overflow: visible;
+  border-bottom: 1px solid rgba(255,255,255,.08); }
+.spark-line { fill: none; stroke: var(--ov-accent); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.spark-fill { fill: color-mix(in srgb, var(--ov-accent) 13%, transparent); stroke: none; }
+.spark.warm .spark-line { stroke: var(--ov-warm); }
+.spark.warm .spark-fill { fill: color-mix(in srgb, var(--ov-warm) 15%, transparent); }
+
+/* The frame rate is the number you glance at, so it is the loud one. */
+.ov .ov-row:first-child .ov-value { font-size: calc(26px * var(--ov-scale)); }
+.ov-note { font-size: calc(10.5px * var(--ov-scale)); color: var(--ov-dim); max-width: calc(210px * var(--ov-scale)); line-height: 1.35; }
+.ov-app { font-size: calc(10px * var(--ov-scale)); color: var(--ov-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: calc(210px * var(--ov-scale)); }
+
+/* One line: numbers only, no names and no graphs. */
+.ov.compact { flex-direction: row; align-items: baseline; gap: calc(12px * var(--ov-scale)); padding: calc(7px * var(--ov-scale)) calc(12px * var(--ov-scale)); font-size: calc(16px * var(--ov-scale)); font-weight: 700; }
+.ov.compact i { font-style: normal; font-size: calc(10px * var(--ov-scale)); font-weight: 600; color: var(--ov-dim); margin-left: calc(2px * var(--ov-scale)); }
+.ov.compact .ov-fps { color: var(--ov-accent); font-size: calc(20px * var(--ov-scale)); }
+.ov.compact .warm { color: var(--ov-warm); }

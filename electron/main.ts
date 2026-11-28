@@ -24,6 +24,7 @@ import { downloadsPageName, openDownloadsPage, openLauncherLink } from './handof
 import { weather } from './weather';
 import { couchOpen, couchSetup, couchStatus, registerLink, wantsBig, BIG_ARG } from './couch';
 import { onVoice, startVoice, stopVoice, voiceState } from './voice';
+import { hideOverlay, overlayOpen, refreshOverlay, showOverlay } from './overlay';
 import { autoArt, listArt, searchArt } from './art';
 import { autoFreeArt, freeArt, lookup, lookupDetails, steamLocalArt } from './scraper';
 import { scanAll } from './scanners';
@@ -103,6 +104,30 @@ async function createWindow() {
   const dev = process.env.VITE_DEV_SERVER_URL;
   if (dev) await win.loadURL(`${dev}${big ? '#bigscreen' : ''}`);
   else await win.loadFile(path.join(__dirname, '..', '..', 'dist', 'index.html'), { hash: big ? 'bigscreen' : '' });
+}
+
+/**
+ * Puts the overlay up or takes it down, by the setting and by what is in front.
+ *
+ * With "while a game is running" it is up whenever Lumen is not the window you are using, which is
+ * what being in a game looks like from here, and down the moment you come back to Lumen, which has
+ * the same readings on its own screens.
+ */
+let peekTimer: NodeJS.Timeout | null = null;
+let overlayWatch: NodeJS.Timeout | null = null;
+async function syncOverlay() {
+  if (peekTimer) return;   // a peek is on screen; leave it alone until it is done
+  const settings = await store.getSettings();
+  const lumenInFront = !!win && !win.isDestroyed() && win.isFocused();
+  const want = !!settings.overlay && (settings.overlayWhen === 'always' || !lumenInFront);
+  if (want) await showOverlay(settings);
+  else hideOverlay();
+  if (want) refreshOverlay(settings);
+  // A focus event can be missed, and whether one arrives at all is the window manager's business,
+  // so while the overlay is meant to follow the window in front this keeps checking quietly.
+  const needWatch = !!settings.overlay && settings.overlayWhen !== 'always';
+  if (needWatch && !overlayWatch) overlayWatch = setInterval(() => void syncOverlay(), 2000);
+  if (!needWatch && overlayWatch) { clearInterval(overlayWatch); overlayWatch = null; }
 }
 
 /** After handing an install to a launcher, bring Lumen back to the front so it stays the thing you look at. */
@@ -461,6 +486,7 @@ function registerIpc() {
     const s = await store.saveSettings(patch);
     if ('launchOnStartup' in patch || 'startInBigScreen' in patch) app.setLoginItemSettings({ openAtLogin: s.launchOnStartup, args: s.launchOnStartup && s.startInBigScreen ? [BIG_ARG] : [] });
     if ('logoStyle' in patch) win?.setIcon(markIcon(s.logoStyle));
+    if (Object.keys(patch).some((k) => k.startsWith('overlay'))) void syncOverlay();
     return s;
   });
 
@@ -546,6 +572,16 @@ function registerIpc() {
   });
   ipcMain.handle('voice:stop', async () => { await stopVoice(); return voiceState(); });
   ipcMain.handle('voice:state', () => voiceState());
+  ipcMain.handle('overlay:sync', async () => { await syncOverlay(); return overlayOpen(); });
+  // A look at it without starting a game: up for a few seconds, then back to whatever the
+  // setting says. Settings uses this so the corner and the size can be seen while they are picked.
+  ipcMain.handle('overlay:peek', async (_e, seconds: number) => {
+    const settings = await store.getSettings();
+    await showOverlay(settings);
+    if (peekTimer) clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => { peekTimer = null; void syncOverlay(); }, Math.max(2, Math.min(30, seconds || 8)) * 1000);
+    return overlayOpen();
+  });
   ipcMain.handle('app:quit', () => app.quit());
 }
 
@@ -566,6 +602,11 @@ app.whenReady().then(async () => {
   );
   await createWindow();
   setGlobal((await store.getSettings()).globalBigScreenKey);
+  // The overlay follows which window is in front, so it is there in a game and gone in Lumen.
+  win?.on('focus', () => void syncOverlay());
+  win?.on('blur', () => void syncOverlay());
+  win?.on('hide', () => void syncOverlay());
+  void syncOverlay();
   // Tell the UI when the PC wakes so music and wallpapers can resume cleanly.
   powerMonitor.on('resume', () => win?.webContents.send('app:resume'));
   // Scan on startup so the library is fresh without a click. The window asks for one too,
@@ -630,7 +671,7 @@ function setGlobal(accel: string): boolean {
   }
 }
 
-app.on('will-quit', () => { globalShortcut.unregisterAll(); void stopVoice(); });
+app.on('will-quit', () => { globalShortcut.unregisterAll(); void stopVoice(); hideOverlay(); });
 
 // The in-app browser (SteamDB, store pages): keep pop-up links inside the same tab, and never let pages
 // in it run with Lumen's own privileges.

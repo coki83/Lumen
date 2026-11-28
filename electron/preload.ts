@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { Download, LibraryState, LumenApi, VoiceState } from '../shared/types';
+import type { Download, LibraryState, LumenApi, OverlayLook, PerfSample, VoiceState } from '../shared/types';
 
 const api: LumenApi = {
   platform: process.platform,
@@ -56,6 +56,18 @@ const api: LumenApi = {
   couchStatus: () => ipcRenderer.invoke('couch:status'),
   couchSetup: (on) => ipcRenderer.invoke('couch:setup', on),
   couchOpen: (what) => ipcRenderer.invoke('couch:open', what),
+  overlaySync: () => ipcRenderer.invoke('overlay:sync'),
+  overlayPeek: (seconds) => ipcRenderer.invoke('overlay:peek', seconds),
+  onPerfSample: (cb) => {
+    const h = (_e: unknown, s: PerfSample) => cb(s);
+    ipcRenderer.on('perf:sample', h);
+    return () => ipcRenderer.removeListener('perf:sample', h);
+  },
+  onPerfLook: (cb) => {
+    const h = (_e: unknown, l: OverlayLook) => cb(l);
+    ipcRenderer.on('perf:look', h);
+    return () => ipcRenderer.removeListener('perf:look', h);
+  },
   voiceStart: (titles, allowLaunch) => ipcRenderer.invoke('voice:start', titles, allowLaunch),
   voiceStop: () => ipcRenderer.invoke('voice:stop'),
   voiceState: () => ipcRenderer.invoke('voice:state'),
