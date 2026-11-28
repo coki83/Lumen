@@ -15,6 +15,7 @@ import { downloadLabel, downloadShort, downloadWaiting, useLumen } from '../lib/
 import { THEMES } from '../lib/themes';
 import { PowerMenu } from '../components/PowerMenu';
 import { Wallpaper } from '../components/Wallpaper';
+import { usePadWallpaper } from '../lib/padwall';
 import { playSound } from '../lib/sound';
 import { useWeather, weatherIcon } from '../lib/weather';
 import { vibes } from '../lib/vibes';
@@ -164,6 +165,10 @@ export function BigScreen({ onExit }: { onExit(): void }) {
     const t = setInterval(() => setNow(new Date()), 15000);
     return () => clearInterval(t);
   }, []);
+
+  // The background that follows the controller, when that is the kind chosen in Appearance.
+  const padVideo = usePadWallpaper(settings.background, settings.padVideos);
+  const wallVideo = settings.background === 'pad' ? padVideo : settings.background === 'video' ? settings.videoFile : undefined;
 
   const visible = useMemo(() => library.games.filter((g) => !g.overrides.hidden && (g.installed || (g.owned && settings.showUninstalled))), [library.games, settings.showUninstalled]);
 
@@ -454,7 +459,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
       )}
       <div className={`bs-bg ${settings.bigScreenBackground === 'wallpaper' ? 'wp' : ''}`} aria-hidden>
         {settings.bigScreenBackground === 'wallpaper' ? (
-          <Wallpaper kind={settings.background === 'video' && settings.videoFile ? 'video' : settings.wallpaper} video={settings.videoFile} still={settings.reduceMotion} />
+          <Wallpaper kind={wallVideo ? 'video' : settings.wallpaper} video={wallVideo} still={settings.reduceMotion} />
         ) : bg && <img key={bg} src={bg} alt="" />}
         <div className="bs-shade" />
       </div>

@@ -99,6 +99,15 @@ export function GameEditor({ id, onClose }: { id: string; onClose(): void }) {
   );
 }
 
+/**
+ * Electron wraps anything the main process throws as "Error invoking remote method 'art:search':
+ * Error: …", which says nothing to the person reading it. Only the message itself is shown.
+ */
+function plainError(e: unknown): string {
+  const text = String((e as any)?.message ?? e ?? '');
+  return text.replace(/^Error invoking remote method '[^']*':\s*/i, '').replace(/^Error:\s*/i, '').trim();
+}
+
 function ArtPicker({ initial, kind, onClose, onPick }: { initial: string; kind: Slot; onClose(): void; onPick(u: string): void }) {
   const [q, setQ] = useState(initial);
   const [free, setFree] = useState<ArtSet[] | null>(null);
@@ -112,13 +121,13 @@ function ArtPicker({ initial, kind, onClose, onPick }: { initial: string; kind: 
     setBusy(true); setErr(''); setItems(null); setHits(null);
     const [f, g] = await Promise.allSettled([api.freeArt(term), settings.steamGridDbKey ? api.searchArt(term) : Promise.resolve([])]);
     setFree(f.status === 'fulfilled' ? f.value.filter(slotOf) : []);
-    if (g.status === 'fulfilled') setHits(g.value); else setErr(String((g.reason as any)?.message ?? g.reason));
+    if (g.status === 'fulfilled') setHits(g.value); else setErr(plainError(g.reason));
     setBusy(false);
   };
   useEffect(() => { search(initial); }, []);
   const open = async (id: number) => {
     setBusy(true); setErr('');
-    try { setItems(await api.listArt(id, kind)); } catch (e: any) { setErr(String(e?.message ?? e)); } finally { setBusy(false); }
+    try { setItems(await api.listArt(id, kind)); } catch (e) { setErr(plainError(e)); } finally { setBusy(false); }
   };
   return (
     <Modal title={`Find ${kind === 'hero' ? 'background' : kind} artwork`} onClose={onClose} wide>

@@ -166,6 +166,7 @@ export function createMockApi(): LumenApi {
       return { ...settings };
     },
     pickFile: async () => undefined,
+    pickFiles: async () => [],
     importArt: async (f) => f,
     searchArt: async () => { throw new Error('Artwork search runs in the desktop app.'); },
     listArt: async () => [],

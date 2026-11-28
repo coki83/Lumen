@@ -179,12 +179,33 @@ export function padName(id: string): string {
   return /\b(controller|gamepad|pad|joystick|wheel|stick)\b/i.test(name) ? name : `${name} controller`;
 }
 
+export type PadBrand = 'playstation' | 'xbox' | 'nintendo' | 'other';
+
+/**
+ * Which console's controller this is, from the USB vendor id first and the name second. The vendor
+ * id is the reliable half: Windows calls every XInput pad an "Xbox 360 Controller" whatever is
+ * really on the desk, and a DualSense arrives as "Wireless Controller" with nothing but the id to
+ * say who made it.
+ */
+export function padBrand(id: string): PadBrand {
+  const vendor = /vendor:?\s*([0-9a-f]{4})/i.exec(id)?.[1]?.toLowerCase();
+  if (vendor === '054c') return 'playstation';
+  if (vendor === '045e') return 'xbox';
+  if (vendor === '057e') return 'nintendo';
+  if (/dual\s?shock|dual\s?sense|playstation|\bps[345]\b/i.test(id)) return 'playstation';
+  if (/xbox|xinput/i.test(id)) return 'xbox';
+  if (/nintendo|switch|joy-?con|pro controller/i.test(id)) return 'nintendo';
+  return 'other';
+}
+
 export interface PadInfo {
   connected: boolean;
   /** The first controller's name, for a one-line summary. */
   name: string;
   /** Every controller plugged in, in player order. */
   pads: { index: number; name: string; battery?: number }[];
+  /** What make the first controller is, for the background that follows it. */
+  brand: PadBrand | '';
 }
 
 /**
@@ -232,7 +253,7 @@ export function withBatteries(
 
 /** The controllers plugged in right now, with what charge Windows knows about, for showing them. */
 export function usePadInfo(): PadInfo {
-  const [info, setInfo] = useState<PadInfo>({ connected: false, name: '', pads: [] });
+  const [info, setInfo] = useState<PadInfo>({ connected: false, name: '', pads: [], brand: '' });
   const charge = useRef<{ name: string; percent: number }[]>([]);
   useEffect(() => {
     const read = () => {
@@ -240,9 +261,10 @@ export function usePadInfo(): PadInfo {
       // which leaves holes when a pad is unplugged.
       const live = [...(navigator.getGamepads?.() ?? [])].filter((p): p is Gamepad => !!p?.connected);
       const pads = withBatteries(live.map((p, i) => ({ index: i + 1, name: padName(p.id) })), charge.current);
-      const next: PadInfo = { connected: pads.length > 0, name: pads[0]?.name ?? '', pads };
+      const brand = live[0] ? padBrand(live[0].id) : '';
+      const next: PadInfo = { connected: pads.length > 0, name: pads[0]?.name ?? '', pads, brand };
       setInfo((was) => (
-        was.pads.length === pads.length && was.pads.every((p, i) => p.name === pads[i].name && p.battery === pads[i].battery)
+        was.brand === brand && was.pads.length === pads.length && was.pads.every((p, i) => p.name === pads[i].name && p.battery === pads[i].battery)
           ? was
           : next
       ));

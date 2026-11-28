@@ -491,9 +491,10 @@ function registerIpc() {
     return s;
   });
 
-  ipcMain.handle('dialog:pick', async (_e, kind: 'image' | 'exe' | 'audio' | 'video') => {
+  ipcMain.handle('dialog:pick', async (_e, kind: 'image' | 'exe' | 'audio' | 'video', multi?: boolean) => {
     const res = await dialog.showOpenDialog(win!, {
-      properties: ['openFile'],
+      // Several at once for the controller backgrounds, where a console's set is a folder of files.
+      properties: multi ? ['openFile', 'multiSelections'] : ['openFile'],
       filters:
         kind === 'image'
           ? [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif'] }]
@@ -503,7 +504,8 @@ function registerIpc() {
               ? [{ name: 'Video', extensions: ['mp4', 'webm', 'mkv', 'mov'] }]
               : [{ name: 'Programs', extensions: ['exe', 'bat', 'cmd', 'lnk', 'url'] }, { name: 'All files', extensions: ['*'] }]
     });
-    return res.canceled ? undefined : res.filePaths[0];
+    if (res.canceled || !res.filePaths.length) return multi ? [] : undefined;
+    return multi ? res.filePaths : res.filePaths[0];
   });
 
   ipcMain.handle('art:import', async (_e, file: string) => {

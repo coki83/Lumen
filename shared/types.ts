@@ -76,6 +76,14 @@ export type SortKey = 'title' | 'recent' | 'added' | 'playtime' | 'source';
 export type CardStyle = 'classic' | 'dvd' | 'flat' | 'frame' | 'glass' | 'neon' | 'rgb' | 'shelf' | 'sticker';
 /** The look of the vibes card on Home. 'hidden' leaves it out of both views. */
 /** Which mark Lumen draws for itself. All of them animate; the ones with a core light it. */
+/** A background video chosen for one make of controller: where it is, and what it was called. */
+export interface PadVideo {
+  /** The copy inside Lumen's own folder, as a lumen-img:// address, or a plain URL. */
+  url: string;
+  /** The file's name as the player knew it, since the copy is named after a random id. */
+  name?: string;
+}
+
 export type LogoStyle = 'power' | 'orbit' | 'pulse' | 'reactor' | 'spark';
 
 export type VibesStyle = 'panel' | 'soft' | 'outline' | 'glass' | 'bold' | 'photo' | 'hidden';
@@ -100,7 +108,12 @@ export interface PulseItem {
 export interface Settings {
   theme: string;
   accent: string; // hex, '' means use theme accent
-  background: 'theme' | 'hero' | 'image' | 'live' | 'video';
+  background: 'theme' | 'hero' | 'image' | 'live' | 'video' | 'pad';
+  /**
+   * Backgrounds chosen per controller, used when `background` is 'pad': the videos for whichever
+   * controller is plugged in first. Several per make, and one of them is picked each time.
+   */
+  padVideos?: { playstation?: PadVideo[]; xbox?: PadVideo[]; nintendo?: PadVideo[]; other?: PadVideo[] };
   wallpaper: WallpaperId;
   videoFile: string;
   bigScreenBackground: 'game' | 'wallpaper';
@@ -429,6 +442,8 @@ export interface LumenApi {
   deals(refresh?: boolean): Promise<DealSection[]>;
   /** News, new releases or the worldwide most played chart, for the vibes card. */
   pulse(kind: PulseKind, refresh?: boolean): Promise<PulseItem[]>;
+  /** Several files in one go, for the per-controller backgrounds. */
+  pickFiles(kind: 'image' | 'exe' | 'audio' | 'video'): Promise<string[]>;
   importArt(filePath: string): Promise<string>;
   searchArt(query: string): Promise<ArtSearchResult[]>;
   listArt(gameId: number, kind: 'cover' | 'hero' | 'logo'): Promise<ArtCandidate[]>;

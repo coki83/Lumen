@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Battery } from '../components/Battery';
 import { usePad, usePadInfo, type PadAction } from '../lib/gamepad';
+import { usePadWallpaper } from '../lib/padwall';
 import { useCycle, usePulse } from '../lib/pulse';
 import { t } from '../lib/i18n';
 import type { AchievementProgress, GameInfo, PulseKind } from '../../shared/types';
@@ -343,13 +344,17 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
   };
 
   const menuGame = menu && library.games.find((g) => g.id === menu.id);
+  // The background that follows the controller, when that is the kind chosen.
+  const padVideo = usePadWallpaper(settings.background, settings.padVideos);
+  const wallVideo = settings.background === 'pad' ? padVideo : settings.background === 'video' ? settings.videoFile : undefined;
+
   const removingGame = removing ? library.games.find((g) => g.id === removing) : undefined;
 
   return (
     <div className={`desktop ${settings.sidebarCollapsed ? 'collapsed' : ''}`}>
-      {settings.background === 'live' || settings.background === 'video' ? (
+      {settings.background === 'live' || settings.background === 'video' || settings.background === 'pad' ? (
         <div className="backdrop" aria-hidden>
-          <Wallpaper kind={settings.background === 'video' ? 'video' : settings.wallpaper} video={settings.videoFile} still={settings.reduceMotion} />
+          <Wallpaper kind={wallVideo ? 'video' : settings.wallpaper} video={wallVideo} still={settings.reduceMotion} />
           <div className="backdrop-shade wp" />
         </div>
       ) : (

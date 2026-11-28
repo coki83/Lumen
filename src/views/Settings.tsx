@@ -3,8 +3,9 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { APP_SHORTCUTS, DEFAULT_KEYS, DEFAULT_PAD, DEFAULT_SHORTCUTS, PAD_ACTIONS, PAD_ACTION_LABELS, PAD_BUTTON_NAMES, comboFromEvent, keyLabel, type AppShortcutId, type PadActionId } from '../../shared/bindings';
 import { WALLPAPERS, Wallpaper } from '../components/Wallpaper';
 import { capturePadButton } from '../lib/gamepad';
+import { usePadBrand } from '../lib/padwall';
 import { playSound } from '../lib/sound';
-import type { AccountId, AccountInfo, ArtSourceId, CouchStatus, LogoStyle, Settings, SourceId, VoiceState } from '../../shared/types';
+import type { AccountId, AccountInfo, ArtSourceId, CouchStatus, LogoStyle, PadVideo, Settings, SourceId, VoiceState } from '../../shared/types';
 import { Icon, Logo } from '../components/Icon';
 import { Drives, driveCounts } from '../components/Drives';
 import { Temps } from '../components/Temps';
@@ -133,7 +134,7 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
               <h4>{tv ? 'Live wallpaper' : 'Background'}</h4>
               {tv && <p className="hint">Big Screen uses this wallpaper when its background is set to Wallpaper, on the Big Screen page. The desktop window's own background is set from the desktop view.</p>}
               {!tv && <label className="row"><span className="lbl">Behind the library</span>
-                <Segmented value={s.background} onChange={(v) => set({ background: v })} options={[{ value: 'theme', label: 'Theme' }, { value: 'hero', label: 'Game art' }, { value: 'live', label: 'Live' }, { value: 'image', label: 'Image' }, { value: 'video', label: 'Video' }]} />
+                <Segmented value={s.background} onChange={(v) => set({ background: v })} options={[{ value: 'theme', label: 'Theme' }, { value: 'hero', label: 'Game art' }, { value: 'live', label: 'Live' }, { value: 'image', label: 'Image' }, { value: 'video', label: 'Video' }, { value: 'pad', label: 'Controller' }]} />
               </label>}
               {!tv && s.background === 'image' && (
                 <div className="inline">
@@ -157,6 +158,7 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
                   {isDesktop && <button className="btn" onClick={async () => { const f = await api.pickFile('video'); if (f) set({ videoFile: await api.importArt(f) }); }}>Choose video</button>}
                 </div>
               )}
+              {!tv && s.background === 'pad' && <PadBackgrounds />}
               {!tv && (s.background === 'hero' || s.background === 'image') && (
                 <>
                   <Slider label="Blur" value={s.backgroundBlur} min={0} max={80} onChange={(v) => set({ backgroundBlur: v })} format={(v) => `${v}px`} />
@@ -253,7 +255,7 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
               <label className="row"><span className="lbl">Background</span>
                 <Segmented value={s.bigScreenBackground} onChange={(v) => set({ bigScreenBackground: v })} options={[{ value: 'game', label: 'Selected game' }, { value: 'wallpaper', label: 'Live wallpaper' }]} />
               </label>
-              {s.bigScreenBackground === 'wallpaper' && <p className="hint">Uses the wallpaper or video chosen in Appearance → Background.</p>}
+              {s.bigScreenBackground === 'wallpaper' && <p className="hint">Uses whatever is chosen in Appearance → Background: the live wallpaper, your own video, or the one that follows your controller.</p>}
               <h4>Screensaver</h4>
               <label className="row"><span className="lbl">Start after</span>
                 <select className="select" value={String(s.screensaverMinutes ?? 3)} onChange={(e) => set({ screensaverMinutes: Number(e.target.value) })}>
@@ -1042,6 +1044,85 @@ function CardStyles() {
       </div>
     </>
   );
+}
+
+/**
+ * Backgrounds that follow the controller. One set of videos per make: plug in a PlayStation pad and
+ * Lumen plays a PlayStation one, plug in an Xbox pad and it plays an Xbox one. Nothing comes with
+ * Lumen; every video here is one the player chose, copied into Lumen's own folder.
+ */
+const PAD_MAKES = [
+  { id: 'playstation' as const, name: 'PlayStation controller' },
+  { id: 'xbox' as const, name: 'Xbox controller' },
+  { id: 'nintendo' as const, name: 'Nintendo controller' },
+  { id: 'other' as const, name: 'Anything else, or no controller' }
+];
+
+function PadBackgrounds() {
+  const { settings: s, saveSettings: set } = useLumen();
+  const brand = usePadBrand();
+  const videos = s.padVideos ?? {};
+  const [busy, setBusy] = useState('');
+
+  const put = (make: keyof NonNullable<Settings['padVideos']>, list: PadVideo[]) =>
+    set({ padVideos: { ...videos, [make]: list } });
+
+  const add = async (make: keyof NonNullable<Settings['padVideos']>) => {
+    const files = await api.pickFiles('video');
+    if (!files?.length) return;
+    setBusy(make);
+    // Each one is copied into Lumen's own folder, so moving or deleting the original later cannot
+    // leave the background pointing at nothing.
+    const added: PadVideo[] = [];
+    for (const f of files) added.push({ url: await api.importArt(f), name: f.split(/[\\/]/).pop() });
+    put(make, [...(videos[make] ?? []), ...added]);
+    setBusy('');
+  };
+
+  return (
+    <>
+      <p className="hint">
+        A background for each make of controller: whichever one is plugged in first decides what plays. Add as
+        many videos as you like to a make and Lumen shows a different one each time a controller is plugged in.
+        Lumen ships none of these: choose your own files, and they are copied into Lumen's folder so they keep
+        working if you move the originals.
+      </p>
+      {PAD_MAKES.map((m) => {
+        const list = videos[m.id] ?? [];
+        return (
+          <div key={m.id} className={`pad-bg ${brand === m.id ? 'on' : ''}`}>
+            <div className="pad-bg-head">
+              <b>{m.name}{brand === m.id && <i> · plugged in now</i>}</b>
+              {isDesktop && <button className="btn small" disabled={busy === m.id} onClick={() => void add(m.id)}>
+                {busy === m.id ? 'Copying…' : list.length ? 'Add more' : 'Choose videos'}
+              </button>}
+            </div>
+            {list.length ? (
+              <ul className="pad-bg-list">
+                {list.map((v, i) => (
+                  <li key={v.url}>
+                    <span>{v.name ?? nameOfVideo(v.url, i)}</span>
+                    <button className="icon-btn ghost tiny" title="Remove" onClick={() => put(m.id, list.filter((x) => x.url !== v.url))}>✕</button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="hint small">Nothing chosen{m.id === 'other' ? '' : ', so this make falls back to the last row'}.</p>}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/** A copied file is named after a random id, so the list shows something a person can tell apart. */
+function nameOfVideo(url: string, i: number): string {
+  try {
+    const p = decodeURIComponent(new URL(url).searchParams.get('p') ?? '');
+    const file = p.split(/[\\/]/).pop() ?? '';
+    return file ? `Video ${i + 1} · ${file.slice(0, 12)}` : `Video ${i + 1}`;
+  } catch {
+    return url.length > 42 ? `${url.slice(0, 40)}…` : url || `Video ${i + 1}`;
+  }
 }
 
 /** Animation style choices with a live preview. */

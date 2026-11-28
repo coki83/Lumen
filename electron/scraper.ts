@@ -136,6 +136,23 @@ async function webArtSets(term: string): Promise<ArtSet[]> {
   return out;
 }
 
+/**
+ * How well a result's name answers what was asked for: 3 the same name, 2 one inside the other,
+ * 1 a shared word worth sharing, 0 nothing in common. Short words are ignored, or "the" and "of"
+ * would make everything a match.
+ */
+function nameScore(name: string, term: string): number {
+  const a = normTitle(name);
+  const b = normTitle(term);
+  if (!a || !b) return 0;
+  if (a === b) return 3;
+  if (a.includes(b) || b.includes(a)) return 2;
+  const words = (t: string) => new Set(t.split(/\s+/).filter((w) => w.length >= 3));
+  const mine = words(a);
+  for (const w of words(b)) if (mine.has(w)) return 1;
+  return 0;
+}
+
 type Sources = Partial<Record<ArtSourceId, boolean>>;
 const on = (src: Sources | undefined, id: ArtSourceId) => src?.[id] !== false;
 
@@ -150,9 +167,14 @@ export async function freeArt(term: string, src?: Sources): Promise<ArtSet[]> {
   ];
   const res = await Promise.allSettled(jobs);
   const sets = res.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
-  const want = normTitle(term);
-  // exact title matches first, then the rest in source order
-  return [...sets.filter((s) => normTitle(s.name) === want), ...sets.filter((s) => normTitle(s.name) !== want)];
+  // Best match first, and nothing that has no business being here: a store's search answers even
+  // when it has nothing close, so asking GOG for a name it does not know used to fill the picker
+  // with whatever its catalogue felt like offering.
+  return sets
+    .map((s) => ({ s, n: nameScore(s.name, term) }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .map((x) => x.s);
 }
 
 /** Artwork for a library game: only an exact title match, so we never put the wrong game's art on a card. */

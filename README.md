@@ -446,6 +446,21 @@ Works with Xbox, PlayStation and most other controllers that Windows sees as a s
 
 `%APPDATA%\Lumen\`: `library.json` (games, favorites, collections, notes, play history), `settings.json`, and `artwork\` (images you import). Rescans never overwrite your edits.
 
+## A background that follows your controller
+
+Settings → Appearance → Background → **Controller** gives each make of controller its own video
+background. Plug in a PlayStation pad and Lumen plays the one you chose for PlayStation; plug in an
+Xbox pad and it plays an Xbox one; with nothing plugged in, or a make you have not set, it falls back
+to the last row, "Anything else". The make is read from the controller's own USB vendor id first and
+its name second, because Windows calls every XInput pad an "Xbox 360 Controller" whatever is really
+on the desk, and a DualSense arrives as a nameless "Wireless Controller".
+
+Add as many videos to a make as you like, several at once, and Lumen plays a different one each time
+a controller is plugged in. Each file is copied into Lumen's own folder when you choose it, so moving
+or deleting the original later cannot leave the background pointing at nothing. **Lumen ships no
+backgrounds of its own**: every video is one you chose from your own files, and none of them are in
+this repository.
+
 ## Big libraries
 
 A library of a thousand games or more used to pay for every click: picking a game re-drew every tile
@@ -457,6 +472,7 @@ counts are worked out once and reused. On a library of 1500 games, picking a gam
 
 ## Known limits
 
+- Fan-made artwork from SteamGridDB needs a free key of your own in Settings → Artwork. Without one, or with one SteamGridDB has stopped accepting, the picker says so and the store artwork above it still works, since that needs no key.
 - Play time comes from Steam and Epic, plus games Lumen starts directly. Games from other launchers started through that launcher record the launch and date, but not the length.
 - Lumen does not install, update or uninstall games itself. The Install button hands off to the original launcher.
 - The scanners follow each launcher's current file and registry layout. If a launcher changes it, that source may show 0 games until the scanner is updated. Settings → Launchers shows what each scan found.
