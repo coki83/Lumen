@@ -345,7 +345,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
 
   const menuGame = menu && library.games.find((g) => g.id === menu.id);
   // The background that follows the controller, when that is the kind chosen.
-  const padVideo = usePadWallpaper(settings.background, settings.padVideos);
+  const padVideo = usePadWallpaper(settings.background, settings.padVideos, settings.padVideosHideBundled);
   const wallVideo = settings.background === 'pad' ? padVideo : settings.background === 'video' ? settings.videoFile : undefined;
 
   const removingGame = removing ? library.games.find((g) => g.id === removing) : undefined;

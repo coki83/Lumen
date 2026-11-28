@@ -455,11 +455,21 @@ to the last row, "Anything else". The make is read from the controller's own USB
 its name second, because Windows calls every XInput pad an "Xbox 360 Controller" whatever is really
 on the desk, and a DualSense arrives as a nameless "Wireless Controller".
 
+Lumen comes with a set of these: one PlayStation background and five Xbox ones, in a `backgrounds`
+folder beside the app. They are on from the first run, so a fresh install already changes its
+background with the pad in front of you, and they are listed in the picker marked "came with Lumen".
+A make's row has a switch that turns them off, which leaves only the videos you added yourself.
+
 Add as many videos to a make as you like, several at once, and Lumen plays a different one each time
 a controller is plugged in. Each file is copied into Lumen's own folder when you choose it, so moving
-or deleting the original later cannot leave the background pointing at nothing. **Lumen ships no
-backgrounds of its own**: every video is one you chose from your own files, and none of them are in
-this repository.
+or deleting the original later cannot leave the background pointing at nothing. Dropping a video into
+the `backgrounds` folder works too: a file with "ps4", "ps5" or "playstation" in its name counts as a
+PlayStation one, "xbox" as Xbox, "switch" or "nintendo" as Nintendo, and anything else is the
+fallback. **None of these videos are in this repository**, which carries the code only.
+
+Big Screen reaches the same thing. Its own settings, under Appearance, now have a **Behind Big
+Screen** choice of Live, Video or Controller, with the same per-make picker underneath, so the
+background can be set with a pad in hand without going back to the desktop window.
 
 ## Big libraries
 
@@ -503,7 +513,7 @@ The Big Screen outro now ends on a big glowing "GG" with "Good game. See you soo
 
 ## The Big Screen menu
 
-All settings opened from that menu shows only what Big Screen can use: the Big Screen page leads, and the desktop sidebar, the window layout, the cover size in the desktop grid, the desktop background and the keyboard shortcuts are left out. The same panel opened from the desktop view still has everything.
+All settings opened from that menu shows only what Big Screen can use: the Big Screen page leads, and the desktop sidebar, the window layout, the cover size in the desktop grid and the keyboard shortcuts are left out. The same panel opened from the desktop view still has everything.
 
 The first entry in the Big Screen menu is **Resume**, which starts the game you played last and closes the menu. With nothing played yet it simply says "Close menu". The rest of the menu is scanning, the look and sound cycles, all settings, power and the way out of Big Screen.
 

@@ -16,3 +16,6 @@ npm-debug.log*
 .env.*
 shots/
 tmp/
+
+# the video backgrounds that ship with a build: large binaries, not source
+build/backgrounds/

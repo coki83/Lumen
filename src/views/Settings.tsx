@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { APP_SHORTCUTS, DEFAULT_KEYS, DEFAULT_PAD, DEFAULT_SHORTCUTS, PAD_ACTIONS, PAD_ACTION_LABELS, PAD_BUTTON_NAMES, comboFromEvent, keyLabel, type AppShortcutId, type PadActionId } from '../../shared/bindings';
 import { WALLPAPERS, Wallpaper } from '../components/Wallpaper';
 import { capturePadButton } from '../lib/gamepad';
-import { usePadBrand } from '../lib/padwall';
+import { useBundledPadVideos, usePadBrand } from '../lib/padwall';
 import { playSound } from '../lib/sound';
 import type { AccountId, AccountInfo, ArtSourceId, CouchStatus, LogoStyle, PadVideo, Settings, SourceId, VoiceState } from '../../shared/types';
 import { Icon, Logo } from '../components/Icon';
@@ -131,8 +131,22 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
                 <Segmented value={s.density} onChange={(v) => set({ density: v })} options={[{ value: 'cozy', label: 'Cozy' }, { value: 'compact', label: 'Compact' }]} />
               </label>
               <Slider label="Corner roundness" value={s.cardRadius} min={0} max={24} onChange={(v) => set({ cardRadius: v })} format={(v) => `${v}px`} />
-              <h4>{tv ? 'Live wallpaper' : 'Background'}</h4>
-              {tv && <p className="hint">Big Screen uses this wallpaper when its background is set to Wallpaper, on the Big Screen page. The desktop window's own background is set from the desktop view.</p>}
+              <h4>Background</h4>
+              {tv && <p className="hint">Used behind Big Screen when its background is set to Wallpaper, on the Big Screen page.</p>}
+              {tv && <label className="row"><span className="lbl">Behind Big Screen</span>
+                <Segmented
+                  value={s.background === 'video' || s.background === 'pad' ? s.background : 'live'}
+                  onChange={(v) => set({ background: v })}
+                  options={[{ value: 'live', label: 'Live' }, { value: 'video', label: 'Video' }, { value: 'pad', label: 'Controller' }]}
+                />
+              </label>}
+              {tv && s.background === 'video' && (
+                <div className="inline">
+                  <input value={s.videoFile} onChange={(e) => set({ videoFile: e.target.value })} placeholder="Video file or URL (MP4 or WebM, loops silently)" />
+                  {isDesktop && <button className="btn" onClick={async () => { const f = await api.pickFile('video'); if (f) set({ videoFile: await api.importArt(f) }); }}>Choose video</button>}
+                </div>
+              )}
+              {tv && s.background === 'pad' && <PadBackgrounds />}
               {!tv && <label className="row"><span className="lbl">Behind the library</span>
                 <Segmented value={s.background} onChange={(v) => set({ background: v })} options={[{ value: 'theme', label: 'Theme' }, { value: 'hero', label: 'Game art' }, { value: 'live', label: 'Live' }, { value: 'image', label: 'Image' }, { value: 'video', label: 'Video' }, { value: 'pad', label: 'Controller' }]} />
               </label>}
@@ -142,7 +156,7 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
                   {isDesktop && <button className="btn" onClick={async () => { const f = await api.pickFile('image'); if (f) set({ backgroundImage: await api.importArt(f) }); }}>Choose file</button>}
                 </div>
               )}
-              {(tv || s.background === 'live') && (
+              {(s.background === 'live' || (tv && s.background !== 'video' && s.background !== 'pad')) && (
                 <div className="wallpapers">
                   {WALLPAPERS.map((w) => (
                     <button key={w.id} className={`wp-card ${s.wallpaper === w.id ? 'on' : ''}`} onClick={() => set({ wallpaper: w.id })} title={w.hint}>
@@ -1048,8 +1062,9 @@ function CardStyles() {
 
 /**
  * Backgrounds that follow the controller. One set of videos per make: plug in a PlayStation pad and
- * Lumen plays a PlayStation one, plug in an Xbox pad and it plays an Xbox one. Nothing comes with
- * Lumen; every video here is one the player chose, copied into Lumen's own folder.
+ * Lumen plays a PlayStation one, plug in an Xbox pad and it plays an Xbox one. The videos that came
+ * with Lumen are listed first and cannot be removed, only turned off for that make; anything the
+ * player adds is copied into Lumen's own folder.
  */
 const PAD_MAKES = [
   { id: 'playstation' as const, name: 'PlayStation controller' },
@@ -1061,11 +1076,16 @@ const PAD_MAKES = [
 function PadBackgrounds() {
   const { settings: s, saveSettings: set } = useLumen();
   const brand = usePadBrand();
+  const bundled = useBundledPadVideos();
   const videos = s.padVideos ?? {};
+  const hidden = s.padVideosHideBundled ?? {};
   const [busy, setBusy] = useState('');
 
   const put = (make: keyof NonNullable<Settings['padVideos']>, list: PadVideo[]) =>
     set({ padVideos: { ...videos, [make]: list } });
+
+  const useBundled = (make: keyof NonNullable<Settings['padVideos']>, on: boolean) =>
+    set({ padVideosHideBundled: { ...hidden, [make]: !on } });
 
   const add = async (make: keyof NonNullable<Settings['padVideos']>) => {
     const files = await api.pickFiles('video');
@@ -1082,31 +1102,42 @@ function PadBackgrounds() {
   return (
     <>
       <p className="hint">
-        A background for each make of controller: whichever one is plugged in first decides what plays. Add as
-        many videos as you like to a make and Lumen shows a different one each time a controller is plugged in.
-        Lumen ships none of these: choose your own files, and they are copied into Lumen's folder so they keep
-        working if you move the originals.
+        A background for each make of controller: whichever one is plugged in first decides what plays. Lumen
+        comes with a set for PlayStation and a set for Xbox, and shows a different one each time a controller is
+        plugged in. Add your own videos to any make, or turn Lumen's off for a make to play only yours.
       </p>
       {PAD_MAKES.map((m) => {
-        const list = videos[m.id] ?? [];
+        const mine = videos[m.id] ?? [];
+        const theirs = bundled[m.id] ?? [];
+        const on = !hidden[m.id];
+        const list = [...(on ? theirs : []), ...mine];
         return (
           <div key={m.id} className={`pad-bg ${brand === m.id ? 'on' : ''}`}>
             <div className="pad-bg-head">
               <b>{m.name}{brand === m.id && <i> · plugged in now</i>}</b>
               {isDesktop && <button className="btn small" disabled={busy === m.id} onClick={() => void add(m.id)}>
-                {busy === m.id ? 'Copying…' : list.length ? 'Add more' : 'Choose videos'}
+                {busy === m.id ? 'Copying…' : mine.length ? 'Add more' : 'Add your own'}
               </button>}
             </div>
             {list.length ? (
               <ul className="pad-bg-list">
-                {list.map((v, i) => (
+                {(on ? theirs : []).map((v, i) => (
+                  <li key={v.url} className="came-with">
+                    <span>{v.name ?? nameOfVideo(v.url, i)}</span>
+                    <i className="tag">came with Lumen</i>
+                  </li>
+                ))}
+                {mine.map((v, i) => (
                   <li key={v.url}>
                     <span>{v.name ?? nameOfVideo(v.url, i)}</span>
-                    <button className="icon-btn ghost tiny" title="Remove" onClick={() => put(m.id, list.filter((x) => x.url !== v.url))}>✕</button>
+                    <button className="icon-btn ghost tiny" title="Remove" onClick={() => put(m.id, mine.filter((x) => x.url !== v.url))}>✕</button>
                   </li>
                 ))}
               </ul>
-            ) : <p className="hint small">Nothing chosen{m.id === 'other' ? '' : ', so this make falls back to the last row'}.</p>}
+            ) : <p className="hint small">Nothing to play{m.id === 'other' ? '' : ', so this make falls back to the last row'}.</p>}
+            {!!theirs.length && (
+              <Toggle label="Play the ones that came with Lumen" checked={on} onChange={(v) => useBundled(m.id, v)} />
+            )}
           </div>
         );
       })}

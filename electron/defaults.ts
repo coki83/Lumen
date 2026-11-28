@@ -4,7 +4,7 @@ import type { Settings } from '../shared/types';
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'ember',
   accent: '',
-  background: 'hero',
+  background: 'pad',
   wallpaper: 'waves',
   videoFile: '',
   bigScreenBackground: 'game',

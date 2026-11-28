@@ -167,6 +167,15 @@ export function createMockApi(): LumenApi {
     },
     pickFile: async () => undefined,
     pickFiles: async () => [],
+    bundledPadVideos: async () => ({
+      playstation: [{ url: 'https://example.invalid/bundled-ps.mp4', name: 'PS4 Live Wallpaper', bundled: true }],
+      xbox: [
+        { url: 'https://example.invalid/bundled-xbox-waves.mp4', name: 'Xbox Series XS Waves (Xbox green)', bundled: true },
+        { url: 'https://example.invalid/bundled-xbox-ribbons.mp4', name: 'Xbox Series XS Ribbons (Xbox Green)', bundled: true }
+      ],
+      nintendo: [],
+      other: []
+    }),
     importArt: async (f) => f,
     searchArt: async () => { throw new Error('Artwork search runs in the desktop app.'); },
     listArt: async () => [],

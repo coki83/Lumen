@@ -82,6 +82,8 @@ export interface PadVideo {
   url: string;
   /** The file's name as the player knew it, since the copy is named after a random id. */
   name?: string;
+  /** True for the ones that came with Lumen, which are listed but cannot be removed. */
+  bundled?: boolean;
 }
 
 export type LogoStyle = 'power' | 'orbit' | 'pulse' | 'reactor' | 'spark';
@@ -114,6 +116,11 @@ export interface Settings {
    * controller is plugged in first. Several per make, and one of them is picked each time.
    */
   padVideos?: { playstation?: PadVideo[]; xbox?: PadVideo[]; nintendo?: PadVideo[]; other?: PadVideo[] };
+  /**
+   * Makes whose backgrounds that came with Lumen are not to be played, so a player who added their
+   * own files can have only those.
+   */
+  padVideosHideBundled?: { playstation?: boolean; xbox?: boolean; nintendo?: boolean; other?: boolean };
   wallpaper: WallpaperId;
   videoFile: string;
   bigScreenBackground: 'game' | 'wallpaper';
@@ -444,6 +451,8 @@ export interface LumenApi {
   pulse(kind: PulseKind, refresh?: boolean): Promise<PulseItem[]>;
   /** Several files in one go, for the per-controller backgrounds. */
   pickFiles(kind: 'image' | 'exe' | 'audio' | 'video'): Promise<string[]>;
+  /** The controller backgrounds that came with Lumen, grouped by make of controller. */
+  bundledPadVideos(): Promise<{ playstation: PadVideo[]; xbox: PadVideo[]; nintendo: PadVideo[]; other: PadVideo[] }>;
   importArt(filePath: string): Promise<string>;
   searchArt(query: string): Promise<ArtSearchResult[]>;
   listArt(gameId: number, kind: 'cover' | 'hero' | 'logo'): Promise<ArtCandidate[]>;

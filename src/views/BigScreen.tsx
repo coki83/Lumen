@@ -167,7 +167,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
   }, []);
 
   // The background that follows the controller, when that is the kind chosen in Appearance.
-  const padVideo = usePadWallpaper(settings.background, settings.padVideos);
+  const padVideo = usePadWallpaper(settings.background, settings.padVideos, settings.padVideosHideBundled);
   const wallVideo = settings.background === 'pad' ? padVideo : settings.background === 'video' ? settings.videoFile : undefined;
 
   const visible = useMemo(() => library.games.filter((g) => !g.overrides.hidden && (g.installed || (g.owned && settings.showUninstalled))), [library.games, settings.showUninstalled]);

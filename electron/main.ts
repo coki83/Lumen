@@ -10,6 +10,7 @@ import { gameInfo } from './info';
 import { accountGames, accountsInfo, signIn, signOut } from './accounts';
 import { deals } from './deals';
 import { pulse } from './pulse';
+import { bundledPadVideos } from './padbg';
 import { drives } from './disk';
 import { padBatteries } from './padbattery';
 import { temps, tempsNote } from './temps';
@@ -507,6 +508,8 @@ function registerIpc() {
     if (res.canceled || !res.filePaths.length) return multi ? [] : undefined;
     return multi ? res.filePaths : res.filePaths[0];
   });
+
+  ipcMain.handle('pad:backgrounds', () => bundledPadVideos());
 
   ipcMain.handle('art:import', async (_e, file: string) => {
     await fs.mkdir(store.artDir(), { recursive: true });

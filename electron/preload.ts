@@ -16,6 +16,7 @@ const api: LumenApi = {
   saveSettings: (p) => ipcRenderer.invoke('settings:save', p),
   pickFile: (k) => ipcRenderer.invoke('dialog:pick', k),
   pickFiles: (kind) => ipcRenderer.invoke('dialog:pick', kind, true),
+  bundledPadVideos: () => ipcRenderer.invoke('pad:backgrounds'),
   importArt: (f) => ipcRenderer.invoke('art:import', f),
   searchArt: (q) => ipcRenderer.invoke('art:search', q),
   listArt: (id, k) => ipcRenderer.invoke('art:list', id, k),

@@ -61,6 +61,18 @@
       "build/icon*.png",
       "package.json"
     ],
+    "extraResources": [
+      {
+        "from": "build/backgrounds",
+        "to": "backgrounds",
+        "filter": [
+          "*.mp4",
+          "*.webm",
+          "*.mkv",
+          "*.mov"
+        ]
+      }
+    ],
     "win": {
       "target": [
         {
