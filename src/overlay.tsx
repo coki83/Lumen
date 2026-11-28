@@ -103,9 +103,10 @@ function Overlay() {
       {s.fps !== undefined
         ? <Row label="FPS" value={String(Math.round(s.fps))} values={h.fps} max={60} level={look.level} />
         : <div className="ov-note">{
-            s.fpsSource === 'no-app' ? 'No game being watched for frames'
+            s.fpsSource === 'no-app' ? 'RivaTuner is not watching a game yet'
               : s.fpsSource === 'off-windows' ? 'Frames need Windows'
-                : 'Frames need RivaTuner Statistics Server'
+                : s.fpsSource === 'error' ? 'Frames: see Settings, Check frames'
+                  : 'Frames need RivaTuner Statistics Server'
           }</div>}
       <Row label="CPU" value={String(Math.round(s.cpu))} unit="%" bar={s.cpu} values={h.cpu} max={100} warm={s.cpu >= 90} level={look.level} zero />
       <Row label="RAM" value={ramGb.toFixed(1)} unit="GB" bar={ramPct} values={h.ram} max={100} warm={ramPct >= 90} level={look.level} zero />

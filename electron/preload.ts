@@ -58,6 +58,7 @@ const api: LumenApi = {
   couchOpen: (what) => ipcRenderer.invoke('couch:open', what),
   overlaySync: () => ipcRenderer.invoke('overlay:sync'),
   overlayPeek: (seconds) => ipcRenderer.invoke('overlay:peek', seconds),
+  overlayFpsCheck: () => ipcRenderer.invoke('overlay:fpsCheck'),
   onPerfSample: (cb) => {
     const h = (_e: unknown, s: PerfSample) => cb(s);
     ipcRenderer.on('perf:sample', h);

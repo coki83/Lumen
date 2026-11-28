@@ -53,64 +53,105 @@ function cpuPercent(): number {
  */
 const RTSS_PS = String.raw`
 $ErrorActionPreference = 'Stop'
-try {
-  $mmf = [System.IO.MemoryMappedFiles.MemoryMappedFile]::OpenExisting('RTSSSharedMemoryV2', [System.IO.MemoryMappedFiles.MemoryMappedFileRights]::Read)
-} catch { Write-Output 'NORTSS'; exit 0 }
+# $pid is read-only in PowerShell, and so is $host: nothing here may be called either.
+$mmf = $null
+foreach ($nm in 'RTSSSharedMemoryV2', 'Global\RTSSSharedMemoryV2') {
+  try { $mmf = [System.IO.MemoryMappedFiles.MemoryMappedFile]::OpenExisting($nm, [System.IO.MemoryMappedFiles.MemoryMappedFileRights]::Read); break } catch { }
+}
+if ($null -eq $mmf) { Write-Output 'NORTSS'; exit 0 }
+$view = $null
 try {
   $view = $mmf.CreateViewAccessor(0, 0, [System.IO.MemoryMappedFiles.MemoryMappedFileAccess]::Read)
   $sig = $view.ReadUInt32(0)
   # 'RTSS' little-endian, and the older 'RTSs' signature RTSS still writes
-  if ($sig -ne 0x53535452 -and $sig -ne 0x73535452) { Write-Output 'NORTSS'; exit 0 }
+  if ($sig -ne 0x53535452 -and $sig -ne 0x73535452) { Write-Output ("ERR|shared memory signature {0:X8} is not RTSS" -f $sig); exit 0 }
   $appEntrySize = $view.ReadUInt32(8)
   $appArrOffset = $view.ReadUInt32(12)
   $appArrSize   = $view.ReadUInt32(16)
-  if ($appEntrySize -lt 280 -or $appArrSize -lt 1 -or $appArrSize -gt 256) { Write-Output 'NORTSS'; exit 0 }
+  if ($appEntrySize -lt 280 -or $appArrSize -lt 1 -or $appArrSize -gt 1024) {
+    Write-Output ("ERR|entry size {0}, {1} entries: not a layout this knows" -f $appEntrySize, $appArrSize); exit 0
+  }
   $best = $null
+  $live = 0
   for ($i = 0; $i -lt $appArrSize; $i++) {
     $b = $appArrOffset + ($i * $appEntrySize)
-    $pid = $view.ReadUInt32($b)
-    if ($pid -eq 0) { continue }
+    $procId = $view.ReadUInt32($b)
+    if ($procId -eq 0) { continue }
+    $live++
     $bytes = New-Object byte[] 260
     [void]$view.ReadArray($b + 4, $bytes, 0, 260)
-    $name = [System.Text.Encoding]::ASCII.GetString($bytes)
-    $zero = $name.IndexOf([char]0)
-    if ($zero -ge 0) { $name = $name.Substring(0, $zero) }
+    $appName = [System.Text.Encoding]::ASCII.GetString($bytes)
+    $zero = $appName.IndexOf([char]0)
+    if ($zero -ge 0) { $appName = $appName.Substring(0, $zero) }
+    if ($appName) { $appName = $appName.Split('\')[-1] }
     $t0 = $view.ReadUInt32($b + 268)
     $t1 = $view.ReadUInt32($b + 272)
     $frames = $view.ReadUInt32($b + 276)
     if ($t1 -le $t0 -or $frames -le 0) { continue }
-    $fps = [double]$frames * 1000.0 / ([double]$t1 - [double]$t0)
-    if ($fps -le 0 -or $fps -gt 1000) { continue }
+    $f = [double]$frames * 1000.0 / ([double]$t1 - [double]$t0)
+    if ($f -le 0 -or $f -gt 1000) { continue }
     # The busiest entry is the game: launchers and overlays tick over at nothing.
-    if ($null -eq $best -or $fps -gt $best[0]) { $best = @($fps, (Split-Path -Leaf $name)) }
+    if ($null -eq $best -or $f -gt $best[0]) { $best = @($f, $appName) }
   }
-  if ($null -eq $best) { Write-Output 'NOAPP'; exit 0 }
-  Write-Output ("FPS|{0:N1}|{1}" -f $best[0], $best[1])
-} catch { Write-Output 'NORTSS' } finally { if ($view) { $view.Dispose() }; $mmf.Dispose() }
-`;
+  if ($null -eq $best) { Write-Output ("NOAPP|{0}" -f $live); exit 0 }
+  Write-Output ("FPS|{0}|{1}" -f ([math]::Round($best[0], 1)), $best[1])
+} catch {
+  Write-Output ("ERR|" + $_.Exception.Message)
+} finally {
+  if ($view) { $view.Dispose() }
+  if ($mmf) { $mmf.Dispose() }
+}
+`
 
-export type FpsSource = 'rtss' | 'no-rtss' | 'no-app' | 'off-windows';
+export type FpsSource = 'rtss' | 'no-rtss' | 'no-app' | 'off-windows' | 'error';
 
-let fpsCache: { at: number; fps?: number; app?: string; source: FpsSource } = { at: 0, source: 'no-rtss' };
+let fpsCache: { at: number; fps?: number; app?: string; source: FpsSource; note?: string; watching?: number } = { at: 0, source: 'no-rtss' };
 let fpsInFlight: Promise<void> | undefined;
 const FPS_FRESH_MS = 1400;
+
+/** Works out one line of the helper's output. Kept apart so the check button can use it too. */
+function takeFps(out: string) {
+  const line = out.trim().split(/\r?\n/).filter(Boolean).pop() ?? '';
+  if (line.startsWith('FPS|')) {
+    const [, fps, app] = line.split('|');
+    return { at: Date.now(), fps: Number(fps.replace(',', '.')), app, source: 'rtss' as FpsSource };
+  }
+  if (line.startsWith('NOAPP')) {
+    return { at: Date.now(), source: 'no-app' as FpsSource, watching: Number(line.split('|')[1] ?? 0) || 0 };
+  }
+  if (line.startsWith('ERR|')) {
+    return { at: Date.now(), source: 'error' as FpsSource, note: line.slice(4).slice(0, 200) };
+  }
+  return { at: Date.now(), source: 'no-rtss' as FpsSource, note: line && line !== 'NORTSS' ? line.slice(0, 200) : undefined };
+}
 
 /** Last known frame rate. Reading it costs a PowerShell run, so it is kept for a second or so. */
 function readFps(): void {
   if (process.platform !== 'win32') { fpsCache = { at: Date.now(), source: 'off-windows' }; return; }
   if (Date.now() - fpsCache.at < FPS_FRESH_MS || fpsInFlight) return;
   fpsInFlight = run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', RTSS_PS], 4000)
-    .then((out) => {
-      const line = out.trim().split(/\r?\n/).pop() ?? '';
-      if (line.startsWith('FPS|')) {
-        const [, fps, app] = line.split('|');
-        fpsCache = { at: Date.now(), fps: Number(fps.replace(',', '.')), app, source: 'rtss' };
-      } else {
-        fpsCache = { at: Date.now(), source: line === 'NOAPP' ? 'no-app' : 'no-rtss' };
-      }
-    })
-    .catch(() => { fpsCache = { at: Date.now(), source: 'no-rtss' }; })
+    .then((out) => { fpsCache = takeFps(out); })
+    .catch((e) => { fpsCache = { at: Date.now(), source: 'error', note: String(e?.message ?? e).slice(0, 200) }; })
     .finally(() => { fpsInFlight = undefined; });
+}
+
+/**
+ * What the frames reader sees right now, in words. Settings has a button for this, because the
+ * difference between "RTSS is not running", "RTSS is running but is not watching anything" and
+ * "it answered something unexpected" is the whole of fixing it.
+ */
+export async function fpsCheck(): Promise<{ ok: boolean; text: string }> {
+  if (process.platform !== 'win32') return { ok: false, text: 'Frames need Windows.' };
+  const out = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', RTSS_PS], 6000).catch((e) => `ERR|${e?.message ?? e}`);
+  const r = takeFps(out);
+  if (r.source === 'rtss') return { ok: true, text: `${Math.round(r.fps ?? 0)} frames a second from ${r.app ?? 'a program'}, through RivaTuner Statistics Server.` };
+  if (r.source === 'no-app') {
+    return { ok: false, text: r.watching
+      ? `RivaTuner Statistics Server is running and watching ${r.watching} program${r.watching === 1 ? '' : 's'}, but none of them is drawing frames yet. Start a game and check again.`
+      : 'RivaTuner Statistics Server is running but is not watching anything yet. Start a game and check again.' };
+  }
+  if (r.source === 'error') return { ok: false, text: `RivaTuner Statistics Server answered, but reading it failed: ${r.note}` };
+  return { ok: false, text: 'No RivaTuner Statistics Server found. It comes with MSI Afterburner, and it has to be running. If it is running as administrator, Windows may be keeping Lumen out of it: start Lumen as administrator too, or set RTSS not to.' };
 }
 
 /** One reading of everything the overlay shows. Cheap enough to call every second. */

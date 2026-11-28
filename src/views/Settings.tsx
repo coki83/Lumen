@@ -518,6 +518,7 @@ function ControlsTab() {
 /** The performance overlay over your games: the switch, where it sits and how much it shows. */
 function OverlaySettings() {
   const { settings: s, saveSettings: set } = useLumen();
+  const [fps, setFps] = useState('');
   const on = !!s.overlay;
   return (
     <>
@@ -547,7 +548,9 @@ function OverlaySettings() {
         <Toggle label="Frames per second" hint="Read from RivaTuner Statistics Server, which MSI Afterburner installs. Without it the rest still shows." checked={s.overlayFps !== false} onChange={(v) => set({ overlayFps: v })} />
         <div className="row-btns">
           <button className="btn" onClick={() => api.overlayPeek(8)}>Show it for a few seconds</button>
+          <button className="btn" onClick={async () => { setFps('Looking…'); const r = await api.overlayFpsCheck(); setFps(r.text); }}>Check frames</button>
         </div>
+        {fps && <p className="hint">{fps}</p>}
       </>}
       <p className="hint">
         What it cannot do: a game in <b>exclusive</b> full screen owns the display, and nothing outside it can

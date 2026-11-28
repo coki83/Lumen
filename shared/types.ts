@@ -271,7 +271,7 @@ export interface PerfSample {
   /** The program those frames belong to. */
   fpsApp?: string;
   /** Why there is no frame rate: 'rtss' means there is one. */
-  fpsSource?: 'rtss' | 'no-rtss' | 'no-app' | 'off-windows';
+  fpsSource?: 'rtss' | 'no-rtss' | 'no-app' | 'off-windows' | 'error';
 }
 
 /** How the overlay is laid out. */
@@ -458,6 +458,8 @@ export interface LumenApi {
   overlaySync(): Promise<boolean>;
   /** Shows it for a few seconds whatever the settings say, for picking a corner. */
   overlayPeek(seconds?: number): Promise<boolean>;
+  /** What the frames reader sees right now, in words worth showing. */
+  overlayFpsCheck(): Promise<{ ok: boolean; text: string }>;
   /** The overlay page listens with these; the rest of the app never needs them. */
   onPerfSample(cb: (s: PerfSample) => void): () => void;
   onPerfLook(cb: (l: OverlayLook) => void): () => void;

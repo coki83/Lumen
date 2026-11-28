@@ -307,6 +307,7 @@ export function createMockApi(): LumenApi {
     // listening and says something every few seconds, which is how the pill gets looked at here.
     overlaySync: async () => false,
     overlayPeek: async () => false,
+    overlayFpsCheck: async () => ({ ok: false, text: 'Frames need Windows.' }),
     onPerfSample: () => () => undefined,
     onPerfLook: () => () => undefined,
     voiceStart: async () => ({ supported: fakeVoice, listening: fakeVoice, error: fakeVoice ? null : 'Voice control needs Windows.' }),

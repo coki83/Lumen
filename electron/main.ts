@@ -25,6 +25,7 @@ import { weather } from './weather';
 import { couchOpen, couchSetup, couchStatus, registerLink, wantsBig, BIG_ARG } from './couch';
 import { onVoice, startVoice, stopVoice, voiceState } from './voice';
 import { hideOverlay, overlayOpen, refreshOverlay, showOverlay } from './overlay';
+import { fpsCheck } from './perf';
 import { autoArt, listArt, searchArt } from './art';
 import { autoFreeArt, freeArt, lookup, lookupDetails, steamLocalArt } from './scraper';
 import { scanAll } from './scanners';
@@ -573,6 +574,7 @@ function registerIpc() {
   ipcMain.handle('voice:stop', async () => { await stopVoice(); return voiceState(); });
   ipcMain.handle('voice:state', () => voiceState());
   ipcMain.handle('overlay:sync', async () => { await syncOverlay(); return overlayOpen(); });
+  ipcMain.handle('overlay:fpsCheck', () => fpsCheck());
   // A look at it without starting a game: up for a few seconds, then back to whatever the
   // setting says. Settings uses this so the corner and the size can be seen while they are picked.
   ipcMain.handle('overlay:peek', async (_e, seconds: number) => {
