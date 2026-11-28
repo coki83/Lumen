@@ -63,13 +63,18 @@ $view = $null
 try {
   $view = $mmf.CreateViewAccessor(0, 0, [System.IO.MemoryMappedFiles.MemoryMappedFileAccess]::Read)
   $sig = $view.ReadUInt32(0)
-  # 'RTSS' little-endian, and the older 'RTSs' signature RTSS still writes
-  if ($sig -ne 0x53535452 -and $sig -ne 0x73535452) { Write-Output ("ERR|shared memory signature {0:X8} is not RTSS" -f $sig); exit 0 }
+  $ver = $view.ReadUInt32(4)
+  # RTSS writes the C literal 'RTSS' as one DWORD, which reads back as 0x52545353, and the older
+  # 'RTSs' as 0x52545373. The byte-swapped pair is accepted too, in case a build ever stores it
+  # the other way round. Coki's PC reported 0x52545353, which is how this was pinned down.
+  if ($sig -ne 0x52545353 -and $sig -ne 0x52545373 -and $sig -ne 0x53535452 -and $sig -ne 0x73535452) {
+    Write-Output ("ERR|shared memory signature {0:X8} is not RTSS" -f $sig); exit 0
+  }
   $appEntrySize = $view.ReadUInt32(8)
   $appArrOffset = $view.ReadUInt32(12)
   $appArrSize   = $view.ReadUInt32(16)
   if ($appEntrySize -lt 280 -or $appArrSize -lt 1 -or $appArrSize -gt 1024) {
-    Write-Output ("ERR|entry size {0}, {1} entries: not a layout this knows" -f $appEntrySize, $appArrSize); exit 0
+    Write-Output ("ERR|version {0:X8}, entry size {1}, {2} entries: not a layout this knows" -f $ver, $appEntrySize, $appArrSize); exit 0
   }
   $best = $null
   $live = 0
