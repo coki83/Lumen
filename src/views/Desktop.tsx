@@ -192,17 +192,39 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
     </button>
   );
 
-  const cardProps = (g: Game) => ({
-    g,
-    showTitle: settings.showTitles,
-    showBadge: settings.showSourceBadges,
-    onClick: () => { playSound('select'); setSelected(g.id); },
-    onDoubleClick: () => launch(g),
-    onContextMenu: (e: React.MouseEvent) => {
-      e.preventDefault();
-      setMenu({ x: e.clientX, y: e.clientY, id: g.id });
+  /**
+   * A tile's props. The three handlers are kept per game id and handed back the same objects every
+   * time, because `Cover` only skips a re-render when its props are the ones it already has: with
+   * fresh closures each render, picking one game in a library of a thousand re-rendered all of
+   * them. The handlers read what they need out of a ref, so they never go stale.
+   */
+  const live = useRef({ launch, setSelected, setMenu, games: library.games });
+  live.current = { launch, setSelected, setMenu, games: library.games };
+  const handlers = useRef(new Map<string, {
+    onClick(): void; onDoubleClick(): void; onContextMenu(e: React.MouseEvent): void;
+  }>());
+  // Games come and go with a rescan; the cache is emptied rather than left holding the departed.
+  if (handlers.current.size > library.games.length + 64) handlers.current.clear();
+  const cardProps = (g: Game) => {
+    let h = handlers.current.get(g.id);
+    if (!h) {
+      h = {
+        onClick: () => { playSound('select'); live.current.setSelected(g.id); },
+        // The game is looked up again rather than captured, or a tile made before a scan would
+        // launch the version of the game that existed then.
+        onDoubleClick: () => {
+          const now = live.current.games.find((x) => x.id === g.id);
+          if (now) live.current.launch(now);
+        },
+        onContextMenu: (e: React.MouseEvent) => {
+          e.preventDefault();
+          live.current.setMenu({ x: e.clientX, y: e.clientY, id: g.id });
+        }
+      };
+      handlers.current.set(g.id, h);
     }
-  });
+    return { g, showTitle: settings.showTitles, showBadge: settings.showSourceBadges, ...h };
+  };
 
   const renderList = (games: Game[], layout: DesktopLayout) => {
     if (!games.length) return <Empty q={q} view={view} onScan={scan} onAdd={() => setAdding(true)} />;
@@ -243,9 +265,30 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
       </section>
     ) : null;
 
+  /**
+   * Every shelf on Home, worked out once. Each one filters and sorts the whole library, and there
+   * are as many as the player has collections and launchers, so doing it again for a hover or a
+   * pick was the slowest thing in the view.
+   */
+  const shelves = useMemo(() => ({
+    recent: recentGames(visible, 14).filter((g) => matches(g, q)),
+    favs: sortGames(visible.filter((g) => g.overrides.favorite && matches(g, q)), 'playtime'),
+    most: mostPlayed(visible, 14).filter((g) => matches(g, q)),
+    cats: library.categories.map((c) => ({ name: c, games: sortGames(visible.filter((g) => g.overrides.categories?.includes(c) && matches(g, q)), 'title') })),
+    sources: SOURCE_ORDER.map((s) => ({ id: s, games: sortGames(visible.filter((g) => g.source === s && matches(g, q)), settings.sort) }))
+  }), [visible, q, library.categories, settings.sort]);
+
+  /** The counts beside the sidebar's places, which also read the whole library. */
+  const navCounts = useMemo(() => ({
+    all: visible.length,
+    favorites: visible.filter((g) => g.overrides.favorite).length,
+    emulation: visible.filter((g) => g.source === 'quiver').length,
+    hidden: library.games.filter((g) => g.overrides.hidden).length,
+    byCategory: Object.fromEntries(library.categories.map((c) => [c, visible.filter((g) => g.overrides.categories?.includes(c)).length]))
+  }), [visible, library.games, library.categories]);
+
   const home = () => {
-    const recent = recentGames(visible, 14).filter((g) => matches(g, q));
-    const favs = sortGames(visible.filter((g) => g.overrides.favorite && matches(g, q)), 'playtime');
+    const { recent, favs } = shelves;
     const mood = settings.vibesStyle === 'hidden' ? null : vibes(weather, visible, 18, vibeStep, settings.vibesMood ?? 'auto');
     const spotlight = recent[0] ?? favs.find((g) => g.installed) ?? visible.find((g) => g.installed) ?? visible[0];
     if (!visible.length) return <Empty q={q} view={view} onScan={scan} onAdd={() => setAdding(true)} />;
@@ -287,13 +330,13 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
           </section>
         )}
         {Shelf({ name: t('Continue playing'), games: recent, v: { kind: 'recent' } })}
-        {Shelf({ name: t('Most played'), games: mostPlayed(visible, 14).filter((g) => matches(g, q)), v: { kind: 'all' } })}
+        {Shelf({ name: t('Most played'), games: shelves.most, v: { kind: 'all' } })}
         {Shelf({ name: t('Favorites'), games: favs, v: { kind: 'favorites' } })}
-        {library.categories.map((c) => (
-          <div key={c}>{Shelf({ name: c, games: sortGames(visible.filter((g) => g.overrides.categories?.includes(c) && matches(g, q)), 'title'), v: { kind: 'category', name: c } })}</div>
+        {shelves.cats.map((c) => (
+          <div key={c.name}>{Shelf({ name: c.name, games: c.games, v: { kind: 'category', name: c.name } })}</div>
         ))}
-        {SOURCE_ORDER.map((s) => (
-          <div key={s}>{Shelf({ name: SOURCES[s].name, games: sortGames(visible.filter((g) => g.source === s && matches(g, q)), settings.sort), v: { kind: 'source', id: s } })}</div>
+        {shelves.sources.map((s) => (
+          <div key={s.id}>{Shelf({ name: SOURCES[s.id].name, games: s.games, v: { kind: 'source', id: s.id } })}</div>
         ))}
       </>
     );
@@ -328,7 +371,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
             // Section titles only make sense while the items are still grouped the default way.
             const head = !customNav && def.group === 'Explore' && NAV_ITEMS.find((n) => n.id === navIds[i - 1])?.group !== 'Explore';
             const v: View = id.startsWith('web:') ? { kind: 'web', id: id.slice(4), url: WEB_TABS.find((t) => t.id === id.slice(4))!.url } : ({ kind: id } as View);
-            const count = id === 'all' ? visible.length : id === 'favorites' ? visible.filter((g) => g.overrides.favorite).length : id === 'emulation' ? visible.filter((g) => g.source === 'quiver').length : undefined;
+            const count = id === 'all' ? navCounts.all : id === 'favorites' ? navCounts.favorites : id === 'emulation' ? navCounts.emulation : undefined;
             return (
               <div key={id} className="nav-wrap">
                 {head && <div className="nav-sec">{t('Explore')}</div>}
@@ -360,14 +403,14 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
           )}
           {library.categories.map((c) => (
             <div key={c} className="cat-wrap">
-              {NavItem({ v: { kind: 'category', name: c }, icon: 'tag', label: c, count: visible.filter((g) => g.overrides.categories?.includes(c)).length })}
+              {NavItem({ v: { kind: 'category', name: c }, icon: 'tag', label: c, count: navCounts.byCategory[c] })}
               <button className="icon-btn ghost tiny del" title={`Delete ${c}`} onClick={() => { setCategories(library.categories.filter((x) => x !== c)); if (sameView(view, { kind: 'category', name: c })) nav({ kind: 'home' }); }}>
                 <Icon name="close" size={12} />
               </button>
             </div>
           ))}
           </>}
-          {library.games.some((g) => g.overrides.hidden) && NavItem({ v: { kind: 'hidden' }, icon: 'eyeOff', label: 'Hidden', count: library.games.filter((g) => g.overrides.hidden).length })}
+          {navCounts.hidden > 0 && NavItem({ v: { kind: 'hidden' }, icon: 'eyeOff', label: 'Hidden', count: navCounts.hidden })}
         </nav>
         {!navHidden.includes('sec:drives') && (
           <div className="drive-panel">

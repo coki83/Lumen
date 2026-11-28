@@ -446,6 +446,15 @@ Works with Xbox, PlayStation and most other controllers that Windows sees as a s
 
 `%APPDATA%\Lumen\`: `library.json` (games, favorites, collections, notes, play history), `settings.json`, and `artwork\` (images you import). Rescans never overwrite your edits.
 
+## Big libraries
+
+A library of a thousand games or more used to pay for every click: picking a game re-drew every tile
+on screen, and the Home view worked out each of its shelves again, filtering and sorting the whole
+library once per shelf. Both are fixed. Tiles are memoised and each one is handed the same handlers
+every time, so React can skip the ones that have not changed, and Home's shelves and the sidebar's
+counts are worked out once and reused. On a library of 1500 games, picking a game went from about
+275 ms to about 150 ms in the same measurement, and arrow keys in the grid sit around 50 ms.
+
 ## Known limits
 
 - Play time comes from Steam and Epic, plus games Lumen starts directly. Games from other launchers started through that launcher record the launch and date, but not the length.

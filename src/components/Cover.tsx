@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { memo, useEffect, useState, useMemo } from 'react';
 import { Icon } from './Icon';
 import type { CardStyle, Game } from '../../shared/types';
 import { artOf, hueFor, titleOf } from '../lib/library';
@@ -80,7 +80,11 @@ export function Disc({ art }: { art?: string }) {
   );
 }
 
-export function Cover({ g, showTitle, showBadge, focused, style, onClick, onDoubleClick, onContextMenu }: {
+/**
+ * One game tile. It is memoised, so a library of a thousand games is not re-rendered because one
+ * of them was picked: the views that draw many tiles hand it the same handler objects each time.
+ */
+export const Cover = memo(function Cover({ g, showTitle, showBadge, focused, style, onClick, onDoubleClick, onContextMenu }: {
   g: Game; showTitle?: boolean; showBadge?: boolean; focused?: boolean;
   /** Overrides the saved tile style, so a settings preview can show one without changing it. */
   style?: CardStyle;
@@ -136,7 +140,7 @@ export function Cover({ g, showTitle, showBadge, focused, style, onClick, onDoub
       {showTitle && <div className="card-title">{titleOf(g)}</div>}
     </div>
   );
-}
+});
 
 /** Wide hero image with fallback to a blurred cover, used for detail pages and big-screen backgrounds. */
 export function heroOf(g?: Game): string | undefined {
