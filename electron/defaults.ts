@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   padBindings: { ...DEFAULT_PAD },
   shortcuts: { ...DEFAULT_SHORTCUTS },
   ui: 'full',
+  rowRule: 'pulse',
   overlay: false,
   overlayWhen: 'game',
   overlayLevel: 'graphs',

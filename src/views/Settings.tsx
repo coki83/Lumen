@@ -102,6 +102,18 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
                 <label className="swatch custom" title="Pick any color"><input type="color" value={s.accent || '#ff8a3d'} onChange={(e) => set({ accent: e.target.value })} /></label>
               </div>
               <LogoPicker />
+              <h4>Rows</h4>
+              <label className="row"><span className="lbl">Line between rows</span>
+                <Segmented value={s.rowRule ?? 'pulse'} onChange={(v) => set({ rowRule: v as 'off' | 'line' | 'pulse' | 'sweep' })}
+                  options={[{ value: 'off', label: 'None' }, { value: 'line', label: 'Still' }, { value: 'pulse', label: 'Breathing' }, { value: 'sweep', label: 'Sweep' }]} />
+              </label>
+              <div className="rule-demo" aria-hidden><i /></div>
+              <p className="hint">
+                A line between the rows of games, on Home and in Big Screen: a hairline at the left that thickens
+                as it goes, like the stroke in Lumen's own mark. Breathing lets it rise and fall where you are,
+                Sweep runs a light along it, and Still just draws it. In Big Screen only the row you are on moves.
+                Reduce motion keeps the line and stops it moving.
+              </p>
               <h4>Text</h4>
               <label className="row"><span className="lbl">Font</span>
                 <select className="select" value={s.font} onChange={(e) => set({ font: e.target.value as Settings['font'] })}>

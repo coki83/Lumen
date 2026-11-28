@@ -187,6 +187,8 @@ export interface Settings {
   cardShape?: 'portrait' | 'landscape' | 'square';
   /** How a game tile is drawn: the frame around the artwork, not the animation. */
   cardStyle?: CardStyle;
+  /** The line between rows: how it is drawn, and whether it moves. */
+  rowRule?: 'off' | 'line' | 'pulse' | 'sweep';
   /** The look of the vibes card on Home, in both views. */
   vibesStyle?: VibesStyle;
   /** Which mood the vibes card uses, or 'auto' to rotate. */

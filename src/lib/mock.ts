@@ -20,6 +20,7 @@ const DEFAULTS: Settings = {
   confirmPower: true,
   scanOnStart: true,
   ui: 'full',
+  rowRule: 'pulse',
   overlay: false,
   overlayWhen: 'game',
   overlayLevel: 'graphs',

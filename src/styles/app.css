@@ -1370,3 +1370,92 @@ html[data-ui="minimal"] .dl-panel,
 html[data-ui="minimal"] .gamepage,
 html[data-ui="minimal"] .modal { box-shadow: none; }
 html[data-ui="minimal"] .btn:not(.primary) { background: transparent; border: 1px solid color-mix(in srgb, var(--text) 14%, transparent); }
+
+/* ------------------------------------------------------------------------------------------------
+   The line between rows.
+
+   One hairline at its left end that thickens as it travels right, so it reads like a stroke that
+   was drawn rather than a border that was declared: the same thin-to-thick idea as Lumen's own
+   mark. The taper is a clip-path over a block a few pixels tall, because a border cannot change
+   weight along its length. It sits on the second and later rows (`row + row`), so the first row
+   never carries a line above it.
+
+   Settings > Appearance > Rows picks what it does: nothing, hold still, breathe, or let a light
+   run along it. The same rules draw the little preview in Settings (.rule-demo i), which is why
+   every selector below names it too. Reduced motion keeps the line and drops the movement.
+   ------------------------------------------------------------------------------------------------ */
+
+:root { --rule-h: 6px; --rule-ink:
+  color-mix(in srgb, var(--accent) 12%, transparent) 0%,
+  color-mix(in srgb, var(--accent) 34%, transparent) 26%,
+  color-mix(in srgb, var(--accent) 72%, transparent) 62%,
+  color-mix(in srgb, var(--accent) 96%, transparent) 100%; }
+
+.shelf + .shelf::before,
+.bs-row + .bs-row::before,
+.rule-demo i {
+  content: '';
+  display: block;
+  height: var(--rule-h);
+  border-radius: 999px;
+  /* Faint where it is thin, full where it is thick, so weight and colour agree. */
+  background: linear-gradient(90deg, var(--rule-ink));
+  /* Thin end on the left, full weight on the right. */
+  clip-path: polygon(0 44%, 100% 0, 100% 100%, 0 56%);
+}
+.shelf + .shelf::before { margin: 0 2px 22px; }
+/* Big Screen rows start 56px in, like their titles do. */
+.bs-row + .bs-row::before { margin: 6px 56px 12px; }
+.rule-demo { margin: 2px 0 10px; }
+
+/* None: no line, and the spacing rows had before it. */
+html[data-rule="off"] .shelf + .shelf::before,
+html[data-rule="off"] .bs-row + .bs-row::before,
+html[data-rule="off"] .rule-demo i { display: none; }
+
+/* Breathe: the weight and the brightness rise and fall together. */
+html[data-rule="pulse"] .shelf + .shelf::before,
+html[data-rule="pulse"] .bs-row + .bs-row::before,
+html[data-rule="pulse"] .rule-demo i {
+  animation: rulepulse calc(3.6s * var(--aspd, 1)) ease-in-out infinite;
+}
+@keyframes rulepulse {
+  0%, 100% { opacity: .5; transform: scaleY(.55); }
+  50% { opacity: 1; transform: scaleY(1); }
+}
+
+/* A light running along it, left to right, the way the line itself grows. */
+html[data-rule="sweep"] .shelf + .shelf::before,
+html[data-rule="sweep"] .bs-row + .bs-row::before,
+html[data-rule="sweep"] .rule-demo i {
+  background:
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 85%, transparent), transparent) -30% 0 / 26% 100% no-repeat,
+    linear-gradient(90deg, var(--rule-ink)) 0 0 / 100% 100% no-repeat;
+  animation: rulesweep calc(4.4s * var(--aspd, 1)) linear infinite;
+}
+@keyframes rulesweep {
+  from { background-position: -30% 0, 0 0; }
+  to { background-position: 130% 0, 0 0; }
+}
+
+/* In Big Screen the row you are on is the one worth lighting; the rest sit back and hold still. */
+.bs-row + .bs-row.active::before { filter: drop-shadow(0 0 calc(var(--rule-h) * 1.6) color-mix(in srgb, var(--accent) 55%, transparent)); }
+html[data-rule="pulse"] .bs-row + .bs-row:not(.active)::before,
+html[data-rule="sweep"] .bs-row + .bs-row:not(.active)::before { animation-play-state: paused; }
+
+/* Minimal keeps the separation and drops the colour: ink, not accent. */
+html[data-ui="minimal"] .shelf + .shelf::before,
+html[data-ui="minimal"] .bs-row + .bs-row::before {
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--text) 8%, transparent) 0%,
+    color-mix(in srgb, var(--text) 30%, transparent) 62%,
+    color-mix(in srgb, var(--text) 48%, transparent) 100%);
+}
+
+/* The line stays, the movement goes. */
+html[data-motion="reduce"] .shelf + .shelf::before,
+html[data-motion="reduce"] .bs-row + .bs-row::before,
+html[data-motion="reduce"] .rule-demo i { animation: none !important; opacity: .85; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .shelf + .shelf::before, .bs-row + .bs-row::before, .rule-demo i { animation: none !important; opacity: .85; transform: none; }
+}

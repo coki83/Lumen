@@ -217,6 +217,19 @@ Settings → Controls lets you rebind every navigation action to any key and any
 
 Default app shortcuts: Ctrl+B Big Screen, Ctrl+F search, F5 rescan, Ctrl+, settings, Ctrl+Shift+P power menu, Ctrl+N add a game, Ctrl+Shift+M music on or off, F11 full screen.
 
+## The line between rows
+
+Settings → Appearance → Rows draws a divider between the rows of games, on Home and in Big Screen alike. It is a
+hairline where it starts and full weight where it ends, thickening as it crosses the screen, which is the same
+thin-to-thick stroke Lumen's own mark is drawn with. A border cannot change weight along its length, so the line is
+a tapered shape rather than a rule, and it takes the accent colour you chose.
+
+Four choices: **None** leaves the rows as they were, **Still** just draws the line, **Breathing** lets it rise and
+fall, and **Sweep** runs a light along it from the thin end to the thick one. Breathing is the default. In Big
+Screen only the row you are on moves, so the screen has one thing breathing on it and not six, and the line above
+that row carries a soft glow. In Minimal the line stays but drops the colour and is drawn in ink. Reduce motion
+keeps the line and stops it moving.
+
 ## Full or Minimal
 
 Settings → Appearance → Interface has two settings, and Lumen starts on **Full**, which is the launcher exactly as it has always been.
