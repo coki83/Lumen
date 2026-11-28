@@ -32,9 +32,22 @@ const EDITION: Record<string, { hl: string; gl: string }> = {
   mk: { hl: 'mk', gl: 'MK' }
 };
 
-function feedUrl(lang: string): string {
+function edition(lang: string): string {
   const e = EDITION[lang] ?? EDITION.en;
-  return `https://news.google.com/rss/topics/${TOPIC}?hl=${e.hl}&gl=${e.gl}&ceid=${e.gl}:${e.hl.split('-')[0]}`;
+  return `hl=${e.hl}&gl=${e.gl}&ceid=${e.gl}:${e.hl.split('-')[0]}`;
+}
+
+function feedUrl(lang: string): string {
+  return `https://news.google.com/rss/topics/${TOPIC}?${edition(lang)}`;
+}
+
+/**
+ * Google News publishes a search as RSS too, which is how news about one game is found: the whole
+ * gaming topic is the same few big stories for days, and a player wants to hear about the games
+ * they actually play. The query carries a game's name and nothing about the player.
+ */
+function searchUrl(query: string, lang: string): string {
+  return `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&${edition(lang)}`;
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -90,7 +103,7 @@ function markOf(sourceUrl: string): string | undefined {
   }
 }
 
-function parse(xml: string): PulseItem[] {
+function parse(xml: string, keep = 40): PulseItem[] {
   const out: PulseItem[] = [];
   const seen = new Set<string>();
   for (const m of xml.matchAll(/<item\b[\s\S]*?<\/item>/gi)) {
@@ -112,11 +125,11 @@ function parse(xml: string): PulseItem[] {
       at: Number.isFinite(at) ? at : undefined
     });
   }
-  return out.sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, 12);
+  return out.sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, keep);
 }
 
-async function ask(lang: string): Promise<PulseItem[]> {
-  const r = await fetch(feedUrl(lang), { headers: { 'User-Agent': UA, Accept: 'application/rss+xml, application/xml, text/xml' } });
+async function ask(url: string): Promise<PulseItem[]> {
+  const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/rss+xml, application/xml, text/xml' } });
   if (!r.ok) throw new Error(`Google News returned ${r.status}`);
   return parse(await r.text());
 }
@@ -126,9 +139,23 @@ async function ask(lang: string): Promise<PulseItem[]> {
  * falls back to the English one rather than leaving the card empty.
  */
 export async function gamingNews(lang: string): Promise<PulseItem[]> {
-  const mine = await ask(lang).catch(() => [] as PulseItem[]);
+  const mine = await ask(feedUrl(lang)).catch(() => [] as PulseItem[]);
   if (mine.length) return mine;
-  return lang === 'en' ? [] : ask('en').catch(() => [] as PulseItem[]);
+  return lang === 'en' ? [] : ask(feedUrl('en')).catch(() => [] as PulseItem[]);
 }
 
-export { parse as parseGoogleNews, feedUrl };
+/**
+ * Headlines about the player's own games, a search apiece. The name is quoted and the word game
+ * added, because plenty of games are named after ordinary things and a bare search for one would
+ * come back full of anything but games. Searches that fail are simply left out.
+ */
+export async function newsAboutGames(titles: string[], lang: string): Promise<PulseItem[]> {
+  const lists = await Promise.all(titles.slice(0, 5).map(async (name) => {
+    const items = await ask(searchUrl(`"${name}" game`, lang)).catch(() => [] as PulseItem[]);
+    // The game is what ties the headline to the player, so its name goes in the line underneath.
+    return items.slice(0, 6).map((i) => ({ ...i, meta: i.meta ? `${name} · ${i.meta}` : name }));
+  }));
+  return lists.flat();
+}
+
+export { parse as parseGoogleNews, feedUrl, searchUrl };

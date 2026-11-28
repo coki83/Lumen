@@ -1071,6 +1071,29 @@ html[data-motion="reduce"] .card.cs-dvd .dvd-disc { animation: none !important; 
 .card.cs-dvd:hover .art { transform: translateY(-.5cqw) scale(1.02); }
 .card.cs-dvd.focused .art { box-shadow: 0 0 0 .5cqw var(--accent), 0 1.6cqw 3.2cqw rgba(0,0,0,.7), 0 0 3cqw var(--glow); }
 
+/* The game's name down the spine, where a case on a shelf carries it. Vertical writing rather than
+   a rotated box, so the text still lays itself out and can be cut with an ellipsis when the name is
+   longer than the case is tall. */
+.card.cs-dvd .dvd-spine {
+  position: absolute; z-index: 2; pointer-events: none;
+  left: 0; width: 9cqw; top: 2cqw; bottom: 2cqw;
+  display: flex; align-items: center; justify-content: center;
+  writing-mode: vertical-rl; text-orientation: mixed;
+  font-size: 3.4cqw; font-weight: 700; letter-spacing: .05em; line-height: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: rgb(255 255 255 / .8); text-shadow: 0 0 .5cqw rgba(0,0,0,.9);
+}
+
+/* The artwork printed on the disc. The middle is left bare, because the hub and its clear ring are
+   plastic on a real disc and the picture is what is printed around them. */
+.card.cs-dvd .dvd-face {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: var(--disc-art) center / cover no-repeat;
+  opacity: .93;
+  mask: radial-gradient(circle at 50% 50%, #0000 0 21%, #000 21.6% 99%, #0000 100%);
+  -webkit-mask: radial-gradient(circle at 50% 50%, #0000 0 21%, #000 21.6% 99%, #0000 100%);
+}
+
 .card.cs-dvd .case-gloss { border-radius: 1.2cqw 3.4cqw 3.4cqw 1.2cqw; }
 
 .card.cs-sticker .art { box-shadow: 0 0 0 3px var(--sticker-edge, #fff), 6px 6px 0 rgba(0,0,0,.55); }

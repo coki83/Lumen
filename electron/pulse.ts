@@ -8,13 +8,16 @@
 // the library.
 import type { PulseItem, PulseKind } from '../shared/types';
 import { app } from 'electron';
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { getLibrary, getSettings } from './store';
-import { gamingNews } from './gnews';
+import { gamingNews, newsAboutGames } from './gnews';
 import { newsLang, readableIn } from './newslang';
 import { steamItems } from './steamstore';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 const TTL = 30 * 60 * 1000; // half an hour is plenty: none of this changes by the minute
+const NEWS_TTL = 8 * 60 * 1000; // headlines are the one list worth asking about often
 const cache = new Map<PulseKind, { at: number; items: PulseItem[] }>();
 
 const header = (appid: number | string) => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`;
@@ -50,8 +53,89 @@ const played = (g: { stats?: { lastPlayed?: number }; overrides: { lastPlayed?: 
  */
 async function news(): Promise<PulseItem[]> {
   const lang = newsLang((await getSettings()).newsLanguage, app.getLocale?.() ?? 'en');
-  const headlines = await gamingNews(lang).catch(() => [] as PulseItem[]);
-  return headlines.length ? headlines : ownGameNews();
+  const lib = await getLibrary().catch(() => ({ games: [] as any[] }));
+  // The games this player actually plays, which is what their news should mostly be about.
+  const mine = lib.games
+    .filter((g: any) => !g.overrides?.hidden)
+    .sort((a: any, b: any) => played(b) - played(a))
+    .slice(0, 5)
+    .map((g: any) => (g.overrides?.title ?? g.title) as string)
+    .filter(Boolean);
+  // All three at once: the industry's headlines, headlines about the player's own games, and
+  // Steam's own announcements for them. One feed on its own runs out of new things to say within
+  // a day, and the card is meant to be different every time it is looked at.
+  const [industry, aboutMine, steam] = await Promise.all([
+    gamingNews(lang).catch(() => [] as PulseItem[]),
+    mine.length ? newsAboutGames(mine, lang).catch(() => [] as PulseItem[]) : Promise.resolve([] as PulseItem[]),
+    ownGameNews().catch(() => [] as PulseItem[])
+  ]);
+  return freshestFirst([...aboutMine, ...industry, ...steam]);
+}
+
+/** Newest first, with the same story dropped however many feeds carried it. */
+function freshestFirst(items: PulseItem[]): PulseItem[] {
+  const byId = new Set<string>();
+  const byTitle = new Set<string>();
+  const out: PulseItem[] = [];
+  for (const i of items.sort((a, b) => (b.at ?? 0) - (a.at ?? 0))) {
+    const title = i.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (byId.has(i.id) || byTitle.has(title)) continue;
+    byId.add(i.id);
+    byTitle.add(title);
+    out.push(i);
+  }
+  return out.slice(0, 60);
+}
+
+/**
+ * Which headlines have already been put in front of this player, and when. Without this the same
+ * three stories sit on the card all week, because they stay the newest ones in the feed: with it,
+ * anything not yet seen is shown first and what was seen longest ago comes round again after.
+ * Kept in a small file so closing Lumen does not start the repetition over.
+ */
+const SEEN_MAX = 400;
+let seen: Map<string, number> | null = null;
+
+function seenPath(): string {
+  return join(app.getPath('userData'), 'news-seen.json');
+}
+
+async function loadSeen(): Promise<Map<string, number>> {
+  if (seen) return seen;
+  try {
+    const raw = JSON.parse(await readFile(seenPath(), 'utf8')) as Record<string, number>;
+    seen = new Map(Object.entries(raw));
+  } catch {
+    seen = new Map();
+  }
+  return seen;
+}
+
+async function saveSeen(map: Map<string, number>): Promise<void> {
+  // Oldest entries go first, so the file cannot grow for ever.
+  const kept = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, SEEN_MAX);
+  seen = new Map(kept);
+  await writeFile(seenPath(), JSON.stringify(Object.fromEntries(kept)), 'utf8').catch(() => undefined);
+}
+
+/** Unseen headlines first, then the ones seen longest ago; the newest wins inside each group. */
+async function unseenFirst(items: PulseItem[]): Promise<PulseItem[]> {
+  if (items.length < 2) return items;
+  const map = await loadSeen();
+  const order = [...items].sort((a, b) => {
+    const sa = map.get(a.id) ?? 0;
+    const sb = map.get(b.id) ?? 0;
+    if (sa !== sb) return sa - sb; // never shown (0) first, then least recently shown
+    return (b.at ?? 0) - (a.at ?? 0);
+  });
+  // Only what the card can actually show counts as seen, and never more than half a short list,
+  // or a single glance would burn the lot and leave nothing new for the next one.
+  const window = Math.max(1, Math.min(8, Math.ceil(order.length / 2)));
+  // Stamped so the one shown first comes back last: the list turns over instead of settling.
+  const now = Date.now();
+  order.slice(0, window).forEach((i, n) => map.set(i.id, now + window - n));
+  void saveSeen(map);
+  return order;
 }
 
 /** News for the Steam games in your library, newest first, at most one item per game. */
@@ -135,12 +219,18 @@ async function world(): Promise<PulseItem[]> {
  */
 export async function pulse(kind: PulseKind, refresh = false): Promise<PulseItem[]> {
   const hit = cache.get(kind);
-  if (!refresh && hit && Date.now() - hit.at < TTL) return hit.items;
-  try {
-    const items = kind === 'news' ? await news() : kind === 'releases' ? await releases() : await world();
-    if (items.length) cache.set(kind, { at: Date.now(), items });
-    return items.length ? items : hit?.items ?? [];
-  } catch {
-    return hit?.items ?? [];
+  const ttl = kind === 'news' ? NEWS_TTL : TTL;
+  const fresh = !refresh && hit && Date.now() - hit.at < ttl;
+  let items = fresh ? hit!.items : [];
+  if (!items.length) {
+    try {
+      items = kind === 'news' ? await news() : kind === 'releases' ? await releases() : await world();
+      if (items.length) cache.set(kind, { at: Date.now(), items });
+    } catch {
+      items = [];
+    }
   }
+  if (!items.length) items = hit?.items ?? [];
+  // Even when the feed itself has nothing new, the card shows a different part of it each time.
+  return kind === 'news' ? unseenFirst(items) : items;
 }

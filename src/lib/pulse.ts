@@ -12,8 +12,15 @@ export function usePulse(kind: PulseKind | undefined) {
     if (!kind) { setState({ items: [], loading: false }); return; }
     let live = true;
     setState((was) => ({ kind, items: was.kind === kind ? was.items : [], loading: true }));
-    api.pulse?.(kind).then((items) => live && setState({ kind, items: items ?? [], loading: false })).catch(() => live && setState({ kind, items: [], loading: false }));
-    return () => { live = false; };
+    const ask = () => api.pulse?.(kind)
+      .then((items) => live && setState({ kind, items: items ?? [], loading: false }))
+      .catch(() => live && setState({ kind, items: [], loading: false }));
+    ask();
+    // Headlines are asked for again while the card is on screen, so an evening in Lumen is not
+    // spent reading the same three. The main process decides what is actually fetched; a call
+    // inside its cache still comes back in a different order, with what has not been seen first.
+    const again = kind === 'news' ? window.setInterval(ask, 4 * 60 * 1000) : 0;
+    return () => { live = false; if (again) window.clearInterval(again); };
   }, [kind]);
   return state;
 }

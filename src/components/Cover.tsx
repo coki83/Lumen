@@ -28,6 +28,22 @@ export function wideChain(g: Game): { url: string; cover: boolean }[] {
   return [...wide.map((url) => ({ url, cover: false })), ...coverChain(g).filter((u) => !wide.includes(u)).map((url) => ({ url, cover: true }))];
 }
 
+/**
+ * What is printed on the disc of the DVD style. A real disc carries its own artwork, never the
+ * picture already on the front of the case, so this takes the best picture the game has that is
+ * not the one on the front: the wide artwork behind a cover, the cover behind wide artwork, and
+ * the game's logo when that is all there is. With nothing else to use it gives nothing back, and
+ * the disc stays bare silver, which still reads better than the same cover printed twice.
+ */
+export function discArtOf(g: Game, front?: string, preferCover = false): string | undefined {
+  const a = artOf(g);
+  const steamHeader = g.source === 'steam' && /^\d+$/.test(g.sourceGameId) ? `${STEAM_ASSETS}/${g.sourceGameId}/header.jpg` : undefined;
+  const wide = [a.hero, steamHeader, a.icon];
+  const covers = coverChain(g);
+  const list = (preferCover ? [...covers, ...wide] : [...wide, ...covers]).concat(a.logo);
+  return (list.filter(Boolean) as string[]).find((u) => u !== front);
+}
+
 export function SourceBadge({ source }: { source: Game['source'] }) {
   const s = SOURCES[source];
   const { icons } = useLumen();
@@ -52,6 +68,15 @@ export function FallbackArt({ g, wide = false, bare = false, under = false }: { 
     >
       {bare ? null : a.logo ? <img className="fb-logo" src={a.logo} alt="" draggable={false} /> : <span className="fb-title">{titleOf(g)}</span>}
     </div>
+  );
+}
+
+/** The disc inside a DVD case: bare silver, or silver with the game's other artwork printed on it. */
+export function Disc({ art }: { art?: string }) {
+  return (
+    <i className="dvd-disc" aria-hidden style={art ? ({ ['--disc-art' as any]: `url("${art}")` }) : undefined}>
+      {art && <i className="dvd-face" />}
+    </i>
   );
 }
 
@@ -89,7 +114,8 @@ export function Cover({ g, showTitle, showBadge, focused, style, onClick, onDoub
       <div className="art">
         {cardStyle === 'rgb' && <i className="rgb-ring" aria-hidden />}
         {cardStyle === 'rgb' && <i className="rgb-halo" aria-hidden />}
-        {cardStyle === 'dvd' && <i className="dvd-disc" aria-hidden />}
+        {cardStyle === 'dvd' && <Disc art={discArtOf(g, src)} />}
+        {cardStyle === 'dvd' && <span className="dvd-spine" aria-hidden>{titleOf(g)}</span>}
         {src ? (
           <>
             {/* title card shows while the cover loads, or if it never does */}

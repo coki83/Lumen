@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Game } from '../../shared/types';
-import { Cover, FallbackArt, SourceBadge, PadBadge, DownloadOverlay, wideChain, PAD_LABEL, heroOf } from '../components/Cover';
+import { Cover, Disc, FallbackArt, SourceBadge, PadBadge, DownloadOverlay, discArtOf, wideChain, PAD_LABEL, heroOf } from '../components/Cover';
 import { Icon, Logo } from '../components/Icon';
 import { Drives, driveCounts } from '../components/Drives';
 import { TempChip, Temps } from '../components/Temps';
@@ -764,7 +764,8 @@ function WideTile({ g, focused, badge, onClick }: { g: Game; focused: boolean; b
       <div className="art">
         {settings?.cardStyle === 'rgb' && <i className="rgb-ring" aria-hidden />}
         {settings?.cardStyle === 'rgb' && <i className="rgb-halo" aria-hidden />}
-        {settings?.cardStyle === 'dvd' && <i className="dvd-disc" aria-hidden />}
+        {settings?.cardStyle === 'dvd' && <Disc art={discArtOf(g, img, true)} />}
+        {settings?.cardStyle === 'dvd' && <span className="dvd-spine" aria-hidden>{titleOf(g)}</span>}
         {img ? <img src={img} alt="" loading="lazy" decoding="async" draggable={false} className={`in ${pick.cover ? 'blurred' : ''}`} onError={() => setIdx((i) => i + 1)} /> : <FallbackArt g={g} wide bare />}
         <div className="wide-shade" />
         {pick?.cover && <img className="wide-cover" src={img} alt="" draggable={false} />}
