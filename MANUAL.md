@@ -484,6 +484,24 @@ every time, so React can skip the ones that have not changed, and Home's shelves
 counts are worked out once and reused. On a library of 1500 games, picking a game went from about
 275 ms to about 150 ms in the same measurement, and arrow keys in the grid sit around 50 ms.
 
+## Updating itself
+
+Settings → General → **Updates** is where Lumen replaces itself. It looks at this project's GitHub
+releases, says whether the one you are running is still the newest, and offers the new one when it
+is not. Nothing moves without a press: **Download** fetches the installer in the background, with a
+progress bar and the speed, and **Install and restart** closes Lumen, runs the installer and opens
+Lumen again. While a new version is waiting, a line appears above Big Screen and Settings in the
+sidebar with the same two buttons, so it is hard to miss and easy to ignore.
+
+It checks when Lumen starts and every six hours after that, which the toggle in the same block turns
+off. **Check now** asks straight away.
+
+Only an installed copy can do this: the installer leaves the file electron-updater needs beside the
+app. A portable exe and an unzipped folder have nothing to replace themselves with, so for those the
+block says so and offers the releases page instead. There is no update server: the releases are the
+whole mechanism, and `latest.yml` on a release is what tells installed copies that something newer
+exists. A release without that file updates nobody.
+
 ## Known limits
 
 - Fan-made artwork from SteamGridDB needs a free key of your own in Settings → Artwork. Without one, or with one SteamGridDB has stopped accepting, the picker says so and the store artwork above it still works, since that needs no key.

@@ -5,6 +5,7 @@ import { WALLPAPERS, Wallpaper } from '../components/Wallpaper';
 import { capturePadButton } from '../lib/gamepad';
 import { useBundledPadVideos, usePadBrand } from '../lib/padwall';
 import { playSound } from '../lib/sound';
+import { rate, useUpdate } from '../lib/update';
 import type { AccountId, AccountInfo, ArtSourceId, CouchStatus, LogoStyle, PadVideo, Settings, SourceId, VoiceState } from '../../shared/types';
 import { Icon, Logo } from '../components/Icon';
 import { Drives, driveCounts } from '../components/Drives';
@@ -371,6 +372,9 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
                 </select>
               </label>
               <p className="hint">Lumen's own menus, buttons and the vibes card follow this. Game names come from the launchers and stay as they are, and the longer help texts in Settings are English for now. A language that is not finished falls back to English for the rest, and the percentage next to its name says how much is done.</p>
+              <h4>Updates</h4>
+              <Updates />
+              <h4>{tx('General')}</h4>
               <Toggle label="Ask before shutting down or restarting" checked={s.confirmPower} onChange={(v) => set({ confirmPower: v })} />
               <Toggle label="Start Lumen when Windows starts" checked={s.launchOnStartup} onChange={(v) => set({ launchOnStartup: v })} />
               <Toggle label="Minimize Lumen when a game starts" checked={s.minimizeOnLaunch} onChange={(v) => set({ minimizeOnLaunch: v })} />
@@ -1142,6 +1146,64 @@ function PadBackgrounds() {
         );
       })}
     </>
+  );
+}
+
+/**
+ * Lumen replacing itself. The versions are this project's GitHub releases: Lumen looks for a newer
+ * one, says what it found, and downloads and installs it only when asked. A copy that was unzipped
+ * rather than installed cannot replace itself, so it is pointed at the releases page instead.
+ */
+function Updates() {
+  const { settings: s, saveSettings: set } = useLumen();
+  const { state, check, download, install } = useUpdate();
+  if (!state) return <p className="hint">Looking…</p>;
+  const { phase, version, newVersion, percent, perSecond, notes, error, checkedAt, canInstall, releases } = state;
+  const busy = phase === 'checking' || phase === 'downloading';
+  return (
+    <div className={`updater ${phase}`}>
+      <div className="updater-head">
+        <b>
+          Lumen {version}
+          {phase === 'current' && <i> · the newest there is</i>}
+          {(phase === 'available' || phase === 'downloading') && <i> · {newVersion} is out</i>}
+          {phase === 'ready' && <i> · {newVersion} is ready to install</i>}
+        </b>
+        {canInstall ? (
+          <span className="inline">
+            {phase === 'available' && <button className="btn primary small" onClick={download}>Download {newVersion}</button>}
+            {phase === 'ready' && <button className="btn primary small" onClick={install}>Install and restart</button>}
+            <button className="btn small" disabled={busy} onClick={check}>{phase === 'checking' ? 'Checking…' : 'Check now'}</button>
+          </span>
+        ) : (
+          <a className="btn small" href={releases} target="_blank" rel="noreferrer">Open the releases page</a>
+        )}
+      </div>
+      {phase === 'downloading' && (
+        <>
+          <div className="updater-bar"><i style={{ width: `${percent ?? 0}%` }} /></div>
+          <p className="hint small">{percent ?? 0}% {rate(perSecond) && `· ${rate(perSecond)}`}</p>
+        </>
+      )}
+      {notes && (phase === 'available' || phase === 'ready') && <p className="hint small release-notes">{notes}</p>}
+      {error && <p className="hint small bad">{error}</p>}
+      {canInstall ? (
+        <>
+          <Toggle
+            label="Look for new versions on its own"
+            hint="Checks when Lumen starts and every six hours after that. Nothing is downloaded or installed without you pressing a button."
+            checked={s.autoUpdate !== false}
+            onChange={(v) => set({ autoUpdate: v })}
+          />
+          {!!checkedAt && <p className="hint small">Last checked {new Date(checkedAt).toLocaleString()}.</p>}
+        </>
+      ) : (
+        <p className="hint small">
+          This copy was unzipped rather than installed, so it cannot replace itself. Install Lumen with the
+          installer from the releases page and it will keep itself up to date from then on.
+        </p>
+      )}
+    </div>
   );
 }
 

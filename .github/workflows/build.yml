@@ -2,6 +2,9 @@
 #
 # Every push and pull request gets a build, so a broken commit is obvious. Pushing a tag like
 # v0.1.0 also puts the zip, the installer and the portable exe on a GitHub release.
+#
+# `latest.yml` goes on the release too, and it is what installed copies read to find out that a
+# newer Lumen exists. A release without it updates nobody, so leave it in the file list.
 name: Build
 
 on:
@@ -41,6 +44,7 @@ jobs:
           path: |
             release/Lumen-win.zip
             release/*.exe
+            release/latest.yml
       # A tag like v0.1.0 is all it takes: the notes come from RELEASE-NOTES.md in the repo, so
       # there is nothing to type into the release page.
       - name: Release
@@ -52,3 +56,4 @@ jobs:
           files: |
             release/Lumen-win.zip
             release/*.exe
+            release/latest.yml

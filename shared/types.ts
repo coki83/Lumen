@@ -75,6 +75,36 @@ export type SortKey = 'title' | 'recent' | 'added' | 'playtime' | 'source';
 
 export type CardStyle = 'classic' | 'dvd' | 'flat' | 'frame' | 'glass' | 'neon' | 'rgb' | 'shelf' | 'sticker';
 /** The look of the vibes card on Home. 'hidden' leaves it out of both views. */
+/** Where Lumen is in the business of replacing itself with a newer version. */
+export interface UpdateState {
+  /**
+   * idle: nothing known yet. checking: asking GitHub. current: this is the newest there is.
+   * available: a newer one exists and has not been fetched. downloading / ready: self-explanatory.
+   */
+  phase: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready';
+  /** The version running now. */
+  version: string;
+  /** The version waiting, once one is known. */
+  newVersion?: string;
+  /** How far the download has got, 0 to 100. */
+  percent?: number;
+  /** Download speed in bytes per second, for the line under the bar. */
+  perSecond?: number;
+  /** The release notes, stripped of their markup. */
+  notes?: string;
+  /** When the last successful check finished. */
+  checkedAt?: number;
+  /** Why the last attempt failed, in words a person can act on. */
+  error?: string;
+  /**
+   * Whether this copy can replace itself. Only an installed copy can; a portable exe or the
+   * unzipped folder has to be replaced by hand from the releases page.
+   */
+  canInstall: boolean;
+  /** The page to send the player to when it cannot. */
+  releases: string;
+}
+
 /** Which mark Lumen draws for itself. All of them animate; the ones with a core light it. */
 /** A background video chosen for one make of controller: where it is, and what it was called. */
 export interface PadVideo {
@@ -121,6 +151,11 @@ export interface Settings {
    * own files can have only those.
    */
   padVideosHideBundled?: { playstation?: boolean; xbox?: boolean; nintendo?: boolean; other?: boolean };
+  /**
+   * Look for a new version of Lumen in the background and offer it. The download and the install
+   * are always the player's choice; this only decides whether Lumen asks. On by default.
+   */
+  autoUpdate?: boolean;
   wallpaper: WallpaperId;
   videoFile: string;
   bigScreenBackground: 'game' | 'wallpaper';
@@ -498,6 +533,11 @@ export interface LumenApi {
   onVoice(cb: (said: string) => void): () => void;
   onVoiceState(cb: (s: VoiceState) => void): () => void;
   quit(): Promise<void>;
+  updateState(): Promise<UpdateState>;
+  checkForUpdate(): Promise<UpdateState>;
+  downloadUpdate(): Promise<UpdateState>;
+  installUpdate(): Promise<void>;
+  onUpdate(cb: (state: UpdateState) => void): () => void;
   onLibraryChanged(cb: (state: LibraryState) => void): () => void;
   onToggleBigScreen(cb: () => void): () => void;
 }

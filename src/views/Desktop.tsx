@@ -3,6 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Battery } from '../components/Battery';
 import { usePad, usePadInfo, type PadAction } from '../lib/gamepad';
 import { usePadWallpaper } from '../lib/padwall';
+import { useUpdate } from '../lib/update';
 import { useCycle, usePulse } from '../lib/pulse';
 import { t } from '../lib/i18n';
 import type { AchievementProgress, GameInfo, PulseKind } from '../../shared/types';
@@ -430,6 +431,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
           </div>
         )}
         <DownloadPanel />
+        <UpdateNote onOpenSettings={() => setShowSettings(true)} />
         <div className="side-foot">
           <button className="nav-item big-screen" onClick={onBigScreen} title={t('Big Screen')}>
             <Icon name="tv" /> <span className="nav-label">{t('Big Screen')}</span>
@@ -806,6 +808,31 @@ function About({ g }: { g: Game }) {
 }
 
 /** The downloads the launchers are working on, kept in the sidebar so you watch them inside Lumen. */
+/**
+ * A quiet line above the sidebar's bottom row when a new Lumen is waiting. It only appears when
+ * there is something to say, and the buttons are the same ones Settings offers.
+ */
+function UpdateNote({ onOpenSettings }: { onOpenSettings(): void }) {
+  const { state, download, install } = useUpdate();
+  if (!state || !state.canInstall) return null;
+  if (state.phase !== 'available' && state.phase !== 'downloading' && state.phase !== 'ready') return null;
+  return (
+    <div className={`side-update ${state.phase}`}>
+      <button className="side-update-text" onClick={onOpenSettings} title="Open Settings, General">
+        <Icon name="download" />
+        <span>
+          {state.phase === 'available' && `Lumen ${state.newVersion} is out`}
+          {state.phase === 'downloading' && `Getting ${state.newVersion}, ${state.percent ?? 0}%`}
+          {state.phase === 'ready' && `Lumen ${state.newVersion} ready`}
+        </span>
+      </button>
+      {state.phase === 'available' && <button className="btn small" onClick={download}>Get it</button>}
+      {state.phase === 'ready' && <button className="btn primary small" onClick={install}>Restart</button>}
+      {state.phase === 'downloading' && <div className="updater-bar thin"><i style={{ width: `${state.percent ?? 0}%` }} /></div>}
+    </div>
+  );
+}
+
 function DownloadPanel() {
   const { downloads, notify } = useLumen();
   if (!downloads.length) return null;

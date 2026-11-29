@@ -1512,3 +1512,23 @@ html[data-motion="reduce"] .rule-demo i { animation: none !important; opacity: .
 .pad-bg-list li.came-with { color: var(--text); }
 .pad-bg-list li .tag { font-style: normal; flex: none; font-size: .72rem; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 7px; }
 .pad-bg .row { margin-top: 6px; }
+
+/* Lumen replacing itself: the Settings block and the line in the sidebar. */
+.updater { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; background: var(--panel); }
+.updater.available, .updater.ready { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.updater-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.updater-head b { font-size: .95rem; }
+.updater-head i { font-style: normal; font-weight: 500; color: var(--muted); }
+.updater.available .updater-head i, .updater.ready .updater-head i { color: var(--accent); font-weight: 600; }
+.updater-head .inline { gap: 8px; }
+.updater-bar { height: 6px; border-radius: 999px; background: var(--panel2); overflow: hidden; margin: 10px 0 4px; }
+.updater-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width .3s ease; }
+.updater-bar.thin { height: 4px; margin: 6px 0 0; flex-basis: 100%; }
+.updater .hint.release-notes { white-space: pre-wrap; max-height: 7.5em; overflow: auto; }
+.updater .hint.bad { color: var(--bad, #ff6b6b); }
+.side-update { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 10px 0; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.side-update-text { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; background: none; border: 0; padding: 0; color: var(--text); font: inherit; font-size: .85rem; text-align: left; cursor: pointer; }
+.side-update-text span { line-height: 1.25; }
+.side-update .btn.small { flex: none; }
+.side-update-text svg { flex: none; }
+html[data-ui="minimal"] .side-update { border-color: transparent; background: var(--panel2); }

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { Download, LibraryState, LumenApi, OverlayLook, PerfSample, VoiceState } from '../shared/types';
+import type { Download, LibraryState, LumenApi, OverlayLook, PerfSample, UpdateState, VoiceState } from '../shared/types';
 
 const api: LumenApi = {
   platform: process.platform,
@@ -85,6 +85,15 @@ const api: LumenApi = {
     return () => ipcRenderer.removeListener('voice:state', h);
   },
   quit: () => ipcRenderer.invoke('app:quit'),
+  updateState: () => ipcRenderer.invoke('update:state'),
+  checkForUpdate: () => ipcRenderer.invoke('update:check'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  onUpdate: (cb) => {
+    const h = (_e: unknown, s: UpdateState) => cb(s);
+    ipcRenderer.on('update:changed', h);
+    return () => ipcRenderer.removeListener('update:changed', h);
+  },
   onLibraryChanged: (cb) => {
     const h = (_e: unknown, s: LibraryState) => cb(s);
     ipcRenderer.on('library:changed', h);

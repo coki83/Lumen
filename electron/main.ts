@@ -11,6 +11,7 @@ import { accountGames, accountsInfo, signIn, signOut } from './accounts';
 import { deals } from './deals';
 import { pulse } from './pulse';
 import { bundledPadVideos } from './padbg';
+import { autoUpdates, check as checkUpdate, download as downloadUpdate, installNow, updateState, watchForUpdates } from './updater';
 import { drives } from './disk';
 import { padBatteries } from './padbattery';
 import { temps, tempsNote } from './temps';
@@ -488,6 +489,7 @@ function registerIpc() {
     const s = await store.saveSettings(patch);
     if ('launchOnStartup' in patch || 'startInBigScreen' in patch) app.setLoginItemSettings({ openAtLogin: s.launchOnStartup, args: s.launchOnStartup && s.startInBigScreen ? [BIG_ARG] : [] });
     if ('logoStyle' in patch) win?.setIcon(markIcon(s.logoStyle));
+    if ('autoUpdate' in patch) autoUpdates(s.autoUpdate !== false);
     if (Object.keys(patch).some((k) => k.startsWith('overlay'))) void syncOverlay();
     return s;
   });
@@ -510,6 +512,10 @@ function registerIpc() {
   });
 
   ipcMain.handle('pad:backgrounds', () => bundledPadVideos());
+  ipcMain.handle('update:state', () => updateState());
+  ipcMain.handle('update:check', () => checkUpdate());
+  ipcMain.handle('update:download', () => downloadUpdate());
+  ipcMain.handle('update:install', () => { installNow(); });
 
   ipcMain.handle('art:import', async (_e, file: string) => {
     await fs.mkdir(store.artDir(), { recursive: true });
@@ -609,6 +615,8 @@ app.whenReady().then(async () => {
   );
   await createWindow();
   setGlobal((await store.getSettings()).globalBigScreenKey);
+  // Looking for a new version of Lumen. Nothing is downloaded or installed without a click.
+  watchForUpdates((s) => win?.webContents.send('update:changed', s), (await store.getSettings()).autoUpdate !== false);
   // The overlay follows which window is in front, so it is there in a game and gone in Lumen.
   win?.on('focus', () => void syncOverlay());
   win?.on('blur', () => void syncOverlay());

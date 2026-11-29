@@ -1,6 +1,6 @@
 import { DEFAULT_KEYS, DEFAULT_PAD, DEFAULT_SHORTCUTS } from '../../shared/bindings';
 // Browser-only stand-in for the Electron bridge, so the UI can be developed and previewed with `npm run dev:web`.
-import type { Download, AccountInfo, Game, LibraryState, LumenApi, Settings, SourceId } from '../../shared/types';
+import type { Download, AccountInfo, Game, LibraryState, LumenApi, Settings, SourceId, UpdateState } from '../../shared/types';
 
 const DEFAULTS: Settings = {
   theme: 'ember', accent: '', background: 'hero',
@@ -167,6 +167,13 @@ export function createMockApi(): LumenApi {
     },
     pickFile: async () => undefined,
     pickFiles: async () => [],
+    updateState: async () => fakeUpdate(),
+    // `?update=available` and friends let the update block be looked at in the browser, where
+    // there is no installed copy to update.
+    checkForUpdate: async () => ({ ...fakeUpdate(), checkedAt: Date.now() }),
+    downloadUpdate: async () => ({ ...fakeUpdate(), phase: 'downloading' as const, percent: 42, perSecond: 3_200_000 }),
+    installUpdate: async () => undefined,
+    onUpdate: () => () => undefined,
     bundledPadVideos: async () => ({
       playstation: [{ url: 'https://example.invalid/bundled-ps.mp4', name: 'PS4 Live Wallpaper', bundled: true }],
       xbox: [
@@ -361,4 +368,19 @@ function mockDownloads(): Download[] {
     // The UI must still show one row for it.
     { gameId: 'steam:3', title: 'Paper Kingdoms', source: 'steam', state: 'installing', bytes: 0, total: 9_000_000, percent: 0 }
   ];
+}
+
+/** What the browser mock says about updating, steered by `?update=` so each state can be seen. */
+function fakeUpdate(): UpdateState {
+  const want = new URLSearchParams(location.search).get('update') ?? '';
+  const base = { version: '0.1.0', releases: 'https://github.com/coki83/Lumen/releases/latest' };
+  switch (want) {
+    case 'available': return { ...base, phase: 'available', newVersion: '0.2.0', notes: 'Backgrounds that follow your controller, a shorter README, and the update you are reading about.', canInstall: true };
+    case 'downloading': return { ...base, phase: 'downloading', newVersion: '0.2.0', percent: 42, perSecond: 3_200_000, canInstall: true };
+    case 'ready': return { ...base, phase: 'ready', newVersion: '0.2.0', percent: 100, canInstall: true };
+    case 'current': return { ...base, phase: 'current', checkedAt: Date.now(), canInstall: true };
+    case 'error': return { ...base, phase: 'idle', error: 'Could not reach GitHub. Check your internet connection and try again.', canInstall: true };
+    // The browser is not an installed copy, so by default it says exactly that.
+    default: return { ...base, phase: 'idle', canInstall: false };
+  }
 }

@@ -26,6 +26,7 @@
     "dist:dir": "npm run build && electron-builder --win dir -c.win.signAndEditExecutable=false && node scripts/win-metadata.mjs"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "sql.js": "^1.12.0"
   },
   "devDependencies": {
@@ -90,10 +91,21 @@
       ],
       "icon": "build/icon.ico"
     },
+    "portable": {
+      "artifactName": "Lumen-${version}-portable.${ext}"
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "Lumen"
-    }
+      "shortcutName": "Lumen",
+      "artifactName": "Lumen-${version}-setup.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "coki83",
+        "repo": "Lumen"
+      }
+    ]
   }
 }
