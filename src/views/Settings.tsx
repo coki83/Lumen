@@ -6,6 +6,7 @@ import { capturePadButton } from '../lib/gamepad';
 import { useBundledPadVideos, usePadBrand } from '../lib/padwall';
 import { playSound } from '../lib/sound';
 import { rate, useUpdate } from '../lib/update';
+import { useRealKeyboard } from '../lib/keys';
 import type { AccountId, AccountInfo, ArtSourceId, CouchStatus, LogoStyle, PadVideo, Settings, SourceId, VoiceState } from '../../shared/types';
 import { Icon, Logo } from '../components/Icon';
 import { Drives, driveCounts } from '../components/Drives';
@@ -500,6 +501,7 @@ function ControlsTab() {
   }, [capture]);
 
   const isCap = (kind: string, id: string) => capture?.kind === kind && capture.id === id;
+  const realKeyboard = useRealKeyboard();
   const saveGlobal = async (v: string) => {
     const ok = await api.setGlobalShortcut(v);
     if (!ok && v) return notify("Windows wouldn't accept that shortcut. Another app may be using it.");
@@ -526,6 +528,20 @@ function ControlsTab() {
         </div>
       </div>
       </>}
+      <h4>On-screen keyboard</h4>
+      <label className="row"><span className="lbl">Y in the desktop window</span>
+        <Segmented
+          value={s.padKeyboard ?? 'auto'}
+          onChange={(v) => set({ padKeyboard: v as 'auto' | 'always' | 'off' })}
+          options={[{ value: 'auto', label: 'When needed' }, { value: 'always', label: 'Always' }, { value: 'off', label: 'Never' }]}
+        />
+      </label>
+      <p className="hint">
+        Y on a controller searches your games in the desktop window, the way it does in Big Screen. "When needed"
+        brings up keys you can type with the stick only if nobody has ever typed on this PC, since a keyboard on
+        the desk is quicker; "Always" shows them every time, and "Never" only puts the cursor in the search box.
+        {realKeyboard && ' Somebody has typed here, so "When needed" will not show the keys.'}
+      </p>
       <h4>Navigation (Big Screen and menus)</h4>
       <p className="hint">Click a key or button, then press the new one.</p>
       <div className="binds">

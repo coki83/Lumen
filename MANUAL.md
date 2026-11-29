@@ -317,7 +317,11 @@ A launcher that isn't installed on this PC (for example when you only signed in 
 
 ## Keyboard and controller in the desktop view
 
-The desktop view works without a mouse. Arrow keys or the stick move a highlight between games and the sidebar (left from the first column goes to the sidebar, right comes back). Enter / A opens the highlighted game or sidebar item, X plays it, Y toggles favorite, Esc / B goes back, LB and RB step through the sidebar pages, Start opens Settings and View opens Power. On a game's page, A or X plays and B closes. Keys and buttons follow your bindings in Settings → Controls.
+The desktop view works without a mouse. Arrow keys or the stick move a highlight between games and the sidebar (left from the first column goes to the sidebar, right comes back). Enter / A opens the highlighted game or sidebar item, X plays it, **Y searches**, Esc / B goes back, LB and RB step through the sidebar pages, Start opens Settings and View opens Power. On a game's page, A or X plays, Y toggles favorite and B closes. Keys and buttons follow your bindings in Settings → Controls.
+
+**Y searches with an on-screen keyboard here too**, the way it always has in Big Screen. The keys appear above the bottom of the window: the stick or D-pad moves the highlight, A types, X is backspace, LB is Caps, RB is a space and B closes. Your games filter as you type.
+
+Whether the keys appear is Settings → Controls → On-screen keyboard. **When needed**, the default, shows them only if nobody has ever typed on this PC, because a keyboard on the desk is quicker than a stick; one real key press and Lumen remembers, so a desk never sees them and a living room always does. **Always** shows them whatever happens, and **Never** only puts the cursor in the search box. Nothing in a browser can ask Windows which keyboards are plugged in, so this is what "detect" honestly means here: typing is the evidence.
 
 ## Controls in Big Screen
 

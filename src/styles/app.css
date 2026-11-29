@@ -1532,3 +1532,12 @@ html[data-motion="reduce"] .rule-demo i { animation: none !important; opacity: .
 .side-update .btn.small { flex: none; }
 .side-update-text svg { flex: none; }
 html[data-ui="minimal"] .side-update { border-color: transparent; background: var(--panel2); }
+
+/* The on-screen keyboard in the desktop window, on the controller's Y button. */
+.vk-float { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 60; padding: 14px 16px 16px; border-radius: 20px; border: 1px solid var(--border); background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(14px); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); max-width: min(96vw, 1100px); }
+.vk-float-head { display: flex; align-items: center; gap: 12px; margin: 0 4px 12px; }
+.vk-float-head b { font-size: 1.1rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vk-float-head .muted { margin-left: auto; font-size: .82rem; }
+.vk-float .vk-key { width: clamp(40px, 3.6vw, 62px); height: clamp(38px, 4.4vh, 58px); font-size: 1.2rem; }
+.vk-float .vk-key.wide { width: clamp(92px, 9vw, 150px); font-size: .95rem; }
+html[data-motion="reduce"] .vk-float .vk-key.on { transform: none; }

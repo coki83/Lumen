@@ -189,6 +189,12 @@ export interface Settings {
   /** Keep Lumen on screen while a launcher installs: its main window is pushed down and Lumen
    *  comes back to the front as soon as the download starts. Windows only. */
   stayInLumen: boolean;
+  /**
+   * The on-screen keyboard on the controller's Y button in the desktop window. 'auto' shows it
+   * only when nobody has ever typed on this PC, 'always' every time, 'off' never (Y then only puts
+   * the cursor in the search box).
+   */
+  padKeyboard?: 'auto' | 'always' | 'off';
   /** How much of the interface is shown. 'full' is everything, 'minimal' strips it back. */
   ui: 'full' | 'minimal';
   /** Listen for "OK Lumen" and the spoken commands. Windows only, and off until asked for. */

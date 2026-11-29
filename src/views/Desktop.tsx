@@ -3,6 +3,8 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Battery } from '../components/Battery';
 import { usePad, usePadInfo, type PadAction } from '../lib/gamepad';
 import { usePadWallpaper } from '../lib/padwall';
+import { useRealKeyboard } from '../lib/keys';
+import { useKeyboard } from '../components/Keyboard';
 import { useUpdate } from '../lib/update';
 import { useCycle, usePulse } from '../lib/pulse';
 import { t } from '../lib/i18n';
@@ -51,6 +53,9 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
   const [power, setPower] = useState(false);
   const [vibeStep, setVibeStep] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
+  // The on-screen keyboard, for a controller in the desktop window. See padSearch() below.
+  const [padKeys, setPadKeys] = useState(false);
+  const realKeyboard = useRealKeyboard();
   useCommand((cmd) => {
     if (cmd === 'search') searchRef.current?.focus();
     if (cmd === 'rescan') scan();
@@ -137,7 +142,26 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
     if (best) { setFocus(best); playSound('move'); }
   };
   const focusedGame = () => { const id = focusEl.current?.isConnected ? focusEl.current.dataset.id : undefined; return id ? library.games.find((g) => g.id === id) : undefined; };
+  const [keys, keysView] = useKeyboard(
+    (fn) => setQ((t) => fn(t)),
+    () => setPadKeys(false),
+    padKeys
+  );
+  /**
+   * Y, with a controller, in the desktop window. Big Screen has had this since the start; a player
+   * on a sofa with the window open had nothing. When there is a real keyboard on the desk it only
+   * puts the cursor in the search box, since typing is quicker than a stick; when nobody has ever
+   * typed on this PC, the on-screen keys come up instead. Settings can force either way.
+   */
+  const padSearch = () => {
+    const how = settings.padKeyboard ?? 'auto';
+    searchRef.current?.focus();
+    if (how === 'off' || (how === 'auto' && realKeyboard)) return;
+    setPadKeys(true);
+    playSound('select');
+  };
   usePad((a: PadAction) => {
+    if (padKeys && keys.action(a)) return;
     if (power || showSettings || adding || editing) return; // those windows handle their own input
     if (selectedGame) {
       if (a === 'a' || a === 'x') { playSound('launch'); launch(selectedGame); }
@@ -149,7 +173,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
     const g = focusedGame();
     if (a === 'a') { if (focusEl.current?.isConnected) { playSound('select'); const el = focusEl.current; el.click(); if (el.closest('.sidebar')) setTimeout(() => { if (el.isConnected) setFocus(el); }, 0); } else moveFocus('right'); }
     else if (a === 'x' && g) { playSound('launch'); launch(g); }
-    else if (a === 'y' && g) update(g.id, { favorite: !g.overrides.favorite });
+    else if (a === 'y') padSearch();
     else if (a === 'b') { if (focusEl.current) setFocus(null); else if (view.kind !== 'home') nav({ kind: 'home' }); }
     else if (a === 'lb' || a === 'rb') {
       const items = [...document.querySelectorAll<HTMLElement>('.sidebar nav .nav-item')];
@@ -462,6 +486,16 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
             <input ref={searchRef} value={typed} onChange={(e) => setQ(e.target.value)} placeholder={t('Search your games…')} />
             {typed && <button className="icon-btn ghost tiny" onClick={() => setQ('')}><Icon name="close" size={12} /></button>}
           </div>}
+          {padKeys && (
+            <div className="vk-float" role="dialog" aria-label={t('On-screen keyboard')}>
+              <div className="vk-float-head">
+                <b>{typed || t('Type a game')}</b>
+                <span className="muted">{t('A types · X deletes · B closes')}</span>
+                <button className="icon-btn ghost tiny" onClick={() => setPadKeys(false)}><Icon name="close" size={12} /></button>
+              </div>
+              {keysView}
+            </div>
+          )}
           <div className="spacer" />
           {weather?.ok && <span className="weather-chip" title={`${weather.label} in ${weather.place}, feels like ${weather.feels}°, wind ${weather.wind} ${weather.unit === 'f' ? 'mph' : 'km/h'}`}><Icon name={weatherIcon(weather)} size={16} /> {weather.temp}° {weather.label}</span>}
           {!explore && view.kind !== 'home' && view.kind !== 'recent' && (
