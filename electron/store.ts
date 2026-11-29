@@ -1,7 +1,7 @@
 import { app } from 'electron';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import type { Artwork, Game, GameOverrides, LibraryState, PadSupport, ScannedGame, ScanReport, Settings } from '../shared/types';
+import type { Artwork, Game, GameOverrides, LibraryState, PadSupport, PlayModes, ScannedGame, ScanReport, Settings } from '../shared/types';
 import { DEFAULT_SETTINGS } from './defaults';
 
 interface DiskLibrary {
@@ -15,6 +15,8 @@ interface DiskLibrary {
   owned?: string[];
   /** Controller support per game id, kept apart from scan data so rescans don't lose it. */
   controller?: Record<string, PadSupport>;
+  /** How each game is played, kept the same way and for the same reason. */
+  modes?: Record<string, PlayModes>;
   lastScan?: number;
   reports: ScanReport[];
 }
@@ -69,6 +71,7 @@ async function loadLib(): Promise<DiskLibrary> {
     lib.overrides = obj(lib.overrides, {});
     lib.manual = obj(lib.manual, {});
     lib.controller = obj(lib.controller, {});
+    lib.modes = obj(lib.modes, {});
     if (!Array.isArray(lib.categories)) lib.categories = ['Co-op', 'Backlog', 'Finished'];
     if (!Array.isArray(lib.installed)) lib.installed = [];
     if (lib.owned && !Array.isArray(lib.owned)) lib.owned = [];
@@ -128,12 +131,13 @@ function compose(l: DiskLibrary): Game[] {
   const installed = new Set(l.installed);
   const owned = new Set(l.owned ?? []);
   const pad = l.controller ?? {};
+  const modes = l.modes ?? {};
   const games: Game[] = [];
   for (const g of Object.values(l.scanned)) {
-    games.push({ ...g, controller: pad[g.id], overrides: l.overrides[g.id] ?? {}, installed: installed.has(g.id), owned: owned.has(g.id) });
+    games.push({ ...g, controller: pad[g.id], modes: modes[g.id], overrides: l.overrides[g.id] ?? {}, installed: installed.has(g.id), owned: owned.has(g.id) });
   }
   for (const g of Object.values(l.manual)) {
-    games.push({ ...g, controller: pad[g.id], overrides: l.overrides[g.id] ?? {}, installed: true, owned: true });
+    games.push({ ...g, controller: pad[g.id], modes: modes[g.id], overrides: l.overrides[g.id] ?? {}, installed: true, owned: true });
   }
   return games;
 }
@@ -211,6 +215,14 @@ export async function setControllerMany(updates: { id: string; controller: PadSu
   const l = await loadLib();
   l.controller ??= {};
   for (const u of updates) l.controller[u.id] = u.controller;
+  await saveLib();
+}
+
+export async function setModesMany(updates: { id: string; modes: PlayModes }[]) {
+  if (!updates.length) return;
+  const l = await loadLib();
+  l.modes ??= {};
+  for (const u of updates) l.modes[u.id] = u.modes;
   await saveLib();
 }
 

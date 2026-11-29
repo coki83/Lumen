@@ -69,6 +69,8 @@ function makeGames(): Game[] {
     launch: { kind: 'url', target: `${source}://launch/${i}` },
     art: testCovers && i % 2 === 0 ? { cover: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 900'><rect width='600' height='900' fill='hsl(${i * 47} 60% 40%)'/><circle cx='300' cy='380' r='180' fill='hsl(${i * 47 + 60} 80% 65%)'/><text x='300' y='760' font-size='64' fill='white' text-anchor='middle' font-family='sans-serif'>COVER</text></svg>`)}` } : {},
     controller: (['full', 'full', 'partial', 'none', undefined] as const)[i % 5],
+    // A mix, with one in five not looked up yet, the way a real library arrives.
+    modes: [{ single: true }, { single: true, multi: true, coop: true }, { multi: true }, { single: true }, undefined][i % 5],
     installed: i !== 12 && i < 20,
     owned: true,
     install: { kind: 'url', target: `${source}://install/${i}` },

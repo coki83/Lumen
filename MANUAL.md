@@ -67,6 +67,29 @@ All of this is in Settings → Launchers, along with a switch to hide games that
 
 Any launcher can be switched off in Settings → Launchers, and Steam and Epic accept a custom folder. Any game's launch command can be overridden in its editor.
 
+## New to the library, and Single player
+
+Two more places in the sidebar, and two more tabs in Big Screen.
+
+**New to the library** is everything added in the last thirty days, newest first, whatever Sort is
+set to. A library nobody has added to lately would leave that empty and say nothing useful, so when
+the last thirty days hold fewer than two dozen games it shows the newest two dozen instead. The
+desktop home page has the same row above Most played. A game counts as added the first time a scan
+sees it, so the first scan after installing Lumen fills this with everything at once and it settles
+down from there.
+
+**Single player** is the games you play on your own. Lumen does not guess at this: it comes from the
+Steam store's own category for a game, read in the same background pass that works out controller
+support, and a game nobody has looked up yet is left out rather than assumed. That pass matches
+games from other launchers to their Steam entry by title, so an Epic or GOG game usually gets an
+answer too, and games that are on no store at all (your own exe files, emulators) never will. Right
+after a first scan both tabs can look thin; they fill in over the next few minutes.
+
+Multiplayer and co-op are read at the same time and kept, so they are there if a row for those is
+ever wanted.
+
+Both places can be reordered or hidden like any other, in Settings → Menus & weather.
+
 ## Explore: deals, best sellers and SteamDB
 
 The Trending & deals page starts with **Trending on Steam this week** (games climbing the charts or new in the top 100) and **Most played on Steam right now**. These come from Steam's own public charts service, the same numbers chart sites show; Lumen does not read SteamDB's pages, which SteamDB asks programs not to do. A link opens SteamDB's charts inside Lumen for more.

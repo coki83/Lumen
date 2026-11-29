@@ -6,6 +6,8 @@ export const NAV_ITEMS: NavDef[] = [
   { id: 'all', label: 'All games', icon: 'library', group: 'Library' },
   { id: 'favorites', label: 'Favorites', icon: 'star', group: 'Library' },
   { id: 'recent', label: 'Recently played', icon: 'clock', group: 'Library' },
+  { id: 'new', label: 'New to the library', icon: 'sparkle', group: 'Library' },
+  { id: 'single', label: 'Single player', icon: 'person', group: 'Library' },
   { id: 'emulation', label: 'Emulation', icon: 'joystick', group: 'Library' },
   { id: 'deals', label: 'Trending & deals', icon: 'tag', group: 'Explore' },
   { id: 'lookup', label: 'Game lookup', icon: 'search', group: 'Explore' },
@@ -26,6 +28,8 @@ export const NAV_SECTIONS = [
 export const BIG_TABS = [
   { id: 'Home', label: 'Home' },
   { id: 'Controller', label: 'Controller' },
+  { id: 'New', label: 'New' },
+  { id: 'Single', label: 'Single player' },
   { id: 'Emulation', label: 'Emulation' },
   { id: 'Library', label: 'Library' },
   { id: 'Favorites', label: 'Favorites' }

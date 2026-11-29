@@ -9,7 +9,8 @@ import { useKeyboard } from '../components/Keyboard';
 import { api } from '../lib/api';
 import { Battery } from '../components/Battery';
 import { usePad, usePadInfo, type PadAction } from '../lib/gamepad';
-import { artOf, lastPlayedOf, minutesOf, mostPlayed, playtime, recentGames, sortGames, timeAgo, titleOf } from '../lib/library';
+import { BIG_TABS } from '../lib/nav';
+import { artOf, lastPlayedOf, minutesOf, mostPlayed, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer } from '../lib/library';
 import { SOURCES, SOURCE_ORDER } from '../lib/sources';
 import { downloadLabel, downloadShort, downloadWaiting, useLumen } from '../lib/store';
 import { THEMES } from '../lib/themes';
@@ -24,7 +25,7 @@ import { Achievements, PulseList, useGameInfo } from './Desktop';
 import { t } from '../lib/i18n';
 import { SettingsPanel } from './Settings';
 
-const ALL_TABS = ['Home', 'Controller', 'Emulation', 'Library', 'Favorites'] as const;
+const ALL_TABS = ['Home', 'Controller', 'New', 'Single', 'Emulation', 'Library', 'Favorites'] as const;
 type Tab = (typeof ALL_TABS)[number];
 interface Row { id: string; name: string; games: Game[]; note?: string; icon?: string; why?: string; head?: string; label?: string }
 
@@ -219,6 +220,9 @@ export function BigScreen({ onExit }: { onExit(): void }) {
       const pads = visible.filter((g) => g.controller === 'full' || g.controller === 'partial');
       return [...sortGames(pads.filter((g) => g.controller === 'full'), 'playtime'), ...sortGames(pads.filter((g) => g.controller === 'partial'), 'playtime')];
     }
+    // What arrived lately, newest first, and the games you play on your own.
+    if (tab === 'New') return newGames(visible);
+    if (tab === 'Single') return sortGames(singlePlayer(visible), 'playtime');
     // Quiver Launcher's games: ports, recompilations and fan projects, the console ones among them.
     if (tab === 'Emulation') return sortGames(visible.filter((g) => g.source === 'quiver'), 'playtime');
     if (tab === 'Home') return [...recentGames(visible, 100), ...sortGames(visible.filter((g) => !lastPlayedOf(g)), 'playtime')];
@@ -480,7 +484,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
         </div>
         <nav className="bs-tabs">
           <span className="bs-hint-btn">LB</span>
-          {TABS.map((name) => <button key={name} className={name === tab ? 'on' : ''} onClick={() => setTab(name)}>{t(name)}</button>)}
+          {TABS.map((name) => <button key={name} className={name === tab ? 'on' : ''} onClick={() => setTab(name)}>{t(BIG_TABS.find((b) => b.id === name)?.label ?? name)}</button>)}
           <span className="bs-hint-btn">RB</span>
         </nav>
         <div className="bs-status">
@@ -545,7 +549,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
         </div>
       ) : useGrid ? (
         <div className="bs-gridwrap">
-          <h3 className="bs-row-title">{tab === 'Home' ? 'Your games' : tab} <span className="muted">{gridGames.length ? `${pos.c + 1} / ${gridGames.length}` : 0}</span></h3>
+          <h3 className="bs-row-title">{tab === 'Home' ? t('Your games') : t(BIG_TABS.find((b) => b.id === tab)?.label ?? tab)} <span className="muted">{gridGames.length ? `${pos.c + 1} / ${gridGames.length}` : 0}</span></h3>
           {(() => {
             // Only the rows around the selected one are built. Drawing a whole 500-game grid at once
             // overloaded the graphics card and left most of it blank.
@@ -574,6 +578,10 @@ export function BigScreen({ onExit }: { onExit(): void }) {
           {gridGames.length === 0 && (
             tab === 'Controller'
               ? <p className="muted bs-none">{t('No controller games found yet. Lumen fills this in from the Steam store after a scan.')}</p>
+              : tab === 'Single'
+              ? <p className="muted bs-none">{t('Nothing marked single player yet. Lumen fills this in from the Steam store after a scan.')}</p>
+              : tab === 'New'
+              ? <p className="muted bs-none">{t('Nothing added lately. Games show up here when a scan finds something new.')}</p>
               : tab === 'Emulation'
               ? <p className="muted bs-none">{t('Nothing from Quiver Launcher yet. Install a game in Quiver, then scan again. If Quiver keeps its data in an unusual place, set that folder in Settings, Library.')}</p>
               : <p className="muted bs-none">{t('Nothing here yet. Press {y} on a game to favorite it.', { y: 'Y' })}</p>

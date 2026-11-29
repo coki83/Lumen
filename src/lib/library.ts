@@ -28,6 +28,31 @@ export function recentGames(games: Game[], n = 12) {
   return games.filter((g) => lastPlayedOf(g) && !g.overrides.hidden).sort((a, b) => lastPlayedOf(b)! - lastPlayedOf(a)!).slice(0, n);
 }
 
+/**
+ * What arrived lately: everything added in the last `days`, newest first. A library nobody has
+ * touched in a while would leave the row empty and say nothing useful, so when that window holds
+ * too little, the newest few are shown anyway.
+ */
+export function newGames(games: Game[], days = 30, atLeast = 24): Game[] {
+  const list = sortGames(games.filter((g) => !g.overrides.hidden), 'added');
+  const since = Date.now() - days * 86400000;
+  const fresh = list.filter((g) => (g.overrides.addedAt ?? 0) >= since);
+  return fresh.length >= atLeast ? fresh : list.slice(0, Math.max(fresh.length, atLeast));
+}
+
+/**
+ * Games you play on your own, as the Steam store lists them. A game nobody has looked up yet has
+ * no modes at all and is left out rather than guessed at.
+ */
+export function singlePlayer(games: Game[]): Game[] {
+  return games.filter((g) => g.modes?.single && !g.overrides.hidden);
+}
+
+/** How many games in a list have been looked up at all, so an empty row can say why. */
+export function modesKnown(games: Game[]): number {
+  return games.filter((g) => g.modes).length;
+}
+
 export function mostPlayed(games: Game[], n = 14) {
   return games.filter((g) => minutesOf(g) > 0 && !g.overrides.hidden).sort((a, b) => minutesOf(b) - minutesOf(a)).slice(0, n);
 }

@@ -5,7 +5,7 @@ import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
-import type { AccountId, GameOverrides, LibraryState, PadSupport, PowerAction, PulseKind, Settings, SourceId } from '../shared/types';
+import type { AccountId, GameOverrides, LibraryState, PadSupport, PlayModes, PowerAction, PulseKind, Settings, SourceId } from '../shared/types';
 import { gameInfo } from './info';
 import { accountGames, accountsInfo, signIn, signOut } from './accounts';
 import { deals } from './deals';
@@ -15,7 +15,7 @@ import { autoUpdates, check as checkUpdate, download as downloadUpdate, installN
 import { drives } from './disk';
 import { padBatteries } from './padbattery';
 import { temps, tempsNote } from './temps';
-import { steamItems, steamMatch, steamPad } from './steamstore';
+import { steamFacts, steamItems, steamMatch } from './steamstore';
 import { clearDownload, downloads, lastDownloads, noteInstallStarted } from './downloads';
 import { padCursor, stopPadCursor } from './cursor';
 import { tuckLauncher } from './launcherwin';
@@ -225,9 +225,13 @@ function enrichArt(state: LibraryState, settings: Settings, force = false): Prom
   return enriching;
 }
 
-/** Controller support for games that still have none: match other stores' games to Steam, then ask per game. Gentle on Steam's limits. */
+/**
+ * What the Steam store knows about how a game plays: controller support, and whether it is single
+ * player, multiplayer or co-op. Games that have neither yet are matched to Steam and then asked
+ * about one at a time, gently, because the store page data counts requests.
+ */
 async function enrichPads() {
-  const games = (await store.getLibrary()).games.filter((g) => !g.controller);
+  const games = (await store.getLibrary()).games.filter((g) => !g.controller || !g.modes);
   const ids = new Map<string, number>();
   for (const g of games) if (g.source === 'steam' && /^\d+$/.test(g.sourceGameId)) ids.set(g.id, Number(g.sourceGameId));
   const others = games.filter((g) => g.source !== 'steam').slice(0, 400);
@@ -238,19 +242,25 @@ async function enrichPads() {
   }
   if (!ids.size) return;
   const items = await steamItems([...new Set(ids.values())]).catch(() => new Map());
-  const ups: { id: string; controller: PadSupport }[] = [];
+  const pads: { id: string; controller: PadSupport }[] = [];
+  const modes: { id: string; modes: PlayModes }[] = [];
   const slow: [string, number][] = [];
   for (const [id, appid] of ids) {
-    const c = items.get(appid)?.controller;
-    if (c) ups.push({ id, controller: c }); else slow.push([id, appid]);
+    const it = items.get(appid);
+    if (it?.controller) pads.push({ id, controller: it.controller });
+    if (it?.modes) modes.push({ id, modes: it.modes });
+    if (!it?.controller || !it?.modes) slow.push([id, appid]);
   }
-  await store.setControllerMany(ups);
-  if (ups.length) broadcast(await store.getLibrary());
+  await store.setControllerMany(pads);
+  await store.setModesMany(modes);
+  if (pads.length || modes.length) broadcast(await store.getLibrary());
   // The store page data allows about 200 questions per 5 minutes, so go one at a time and stop early.
   let done = 0;
   for (const [id, appid] of slow.slice(0, 120)) {
-    const c = await steamPad(appid);
-    if (c) { await store.setControllerMany([{ id, controller: c }]); done++; }
+    const f = await steamFacts(appid);
+    if (f.controller) await store.setControllerMany([{ id, controller: f.controller }]);
+    if (f.modes) await store.setModesMany([{ id, modes: f.modes }]);
+    if (f.controller || f.modes) done++;
     if (done && done % 20 === 0) broadcast(await store.getLibrary());
     await new Promise((r) => setTimeout(r, 1600));
   }
@@ -265,6 +275,7 @@ async function doEnrich(state: LibraryState, settings: Settings, force: boolean)
     const items = src.steamStore === false ? new Map() : await steamItems(steamGames.map((g) => Number(g.sourceGameId))).catch(() => new Map());
     await store.setScannedArtMany([...items.values()].map((it) => ({ id: `steam:${it.appid}`, art: it.art, replace: true })));
     await store.setControllerMany([...items.values()].filter((it) => it.controller).map((it) => ({ id: `steam:${it.appid}`, controller: it.controller! })));
+    await store.setModesMany([...items.values()].filter((it) => it.modes).map((it) => ({ id: `steam:${it.appid}`, modes: it.modes! })));
     // 2. Steam's own art cache on this PC: always the exact images the Steam client shows, works offline.
     const localArt = src.steamLocal === false ? new Map() : await steamLocalArt(settings.customPaths?.steam).catch(() => new Map());
     await store.setScannedArtMany(
@@ -285,6 +296,7 @@ async function doEnrich(state: LibraryState, settings: Settings, force: boolean)
     const items = await steamItems(matched.map((m) => m.appid)).catch(() => new Map());
     await store.setScannedArtMany(matched.filter((m) => items.has(m.appid)).map((m) => ({ id: m.id, art: items.get(m.appid)!.art })));
     await store.setControllerMany(matched.filter((m) => items.get(m.appid)?.controller).map((m) => ({ id: m.id, controller: items.get(m.appid)!.controller! })));
+    await store.setModesMany(matched.filter((m) => items.get(m.appid)?.modes).map((m) => ({ id: m.id, modes: items.get(m.appid)!.modes! })));
     broadcast(await store.getLibrary());
   }
   // 4. Anything still without a cover: free scraper across Steam, Epic and GOG by exact title.

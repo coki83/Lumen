@@ -18,7 +18,7 @@ import { Drives, driveCounts } from '../components/Drives';
 import { Temps } from '../components/Temps';
 import { Modal, Segmented } from '../components/ui';
 import { api } from '../lib/api';
-import { artOf, lastPlayedOf, minutesOf, mostPlayed, matches, playtime, recentGames, sortGames, timeAgo, titleOf } from '../lib/library';
+import { artOf, lastPlayedOf, minutesOf, mostPlayed, matches, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer } from '../lib/library';
 import { SOURCES, SOURCE_ORDER } from '../lib/sources';
 import { downloadLabel, downloadWaiting, useLumen } from '../lib/store';
 import { AddGame } from './AddGame';
@@ -29,7 +29,7 @@ import { useWeather, weatherIcon } from '../lib/weather';
 import { vibes } from '../lib/vibes';
 import { Deals, Lookup, StoreFacts, WEB_TABS, WebTab } from './Explore';
 
-type View = { kind: 'home' } | { kind: 'all' } | { kind: 'favorites' } | { kind: 'recent' } | { kind: 'emulation' } | { kind: 'hidden' } | { kind: 'source'; id: SourceId } | { kind: 'category'; name: string } | { kind: 'deals' } | { kind: 'lookup' } | { kind: 'web'; id: string; url: string };
+type View = { kind: 'home' } | { kind: 'all' } | { kind: 'favorites' } | { kind: 'recent' } | { kind: 'new' } | { kind: 'single' } | { kind: 'emulation' } | { kind: 'hidden' } | { kind: 'source'; id: SourceId } | { kind: 'category'; name: string } | { kind: 'deals' } | { kind: 'lookup' } | { kind: 'web'; id: string; url: string };
 
 const sameView = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -77,6 +77,9 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
       case 'hidden': gs = library.games.filter((g) => g.overrides.hidden); break;
       case 'favorites': gs = visible.filter((g) => g.overrides.favorite); break;
       case 'recent': gs = recentGames(visible, 200); return gs.filter((g) => matches(g, q));
+      // Newest first is the whole point of this one, so it keeps that order whatever Sort says.
+      case 'new': return newGames(visible).filter((g) => matches(g, q));
+      case 'single': gs = singlePlayer(visible); break;
       case 'emulation': gs = visible.filter((g) => g.source === 'quiver'); break;
       case 'source': gs = visible.filter((g) => g.source === view.id); break;
       case 'category': gs = visible.filter((g) => g.overrides.categories?.includes(view.name)); break;
@@ -167,7 +170,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
   }, []);
 
   const title =
-    view.kind === 'home' ? t('Home') : view.kind === 'all' ? t('All games') : view.kind === 'favorites' ? t('Favorites') : view.kind === 'recent' ? t('Recently played') : view.kind === 'emulation' ? t('Emulation')
+    view.kind === 'home' ? t('Home') : view.kind === 'all' ? t('All games') : view.kind === 'favorites' ? t('Favorites') : view.kind === 'recent' ? t('Recently played') : view.kind === 'new' ? t('New to the library') : view.kind === 'single' ? t('Single player') : view.kind === 'emulation' ? t('Emulation')
       : view.kind === 'hidden' ? 'Hidden' : view.kind === 'source' ? SOURCES[view.id].name : view.kind === 'deals' ? 'Trending & deals' : view.kind === 'lookup' ? 'Game lookup'
       : view.kind === 'web' ? (WEB_TABS.find((t) => t.id === view.id)?.label ?? 'Browser') : view.name;
   const explore = view.kind === 'deals' || view.kind === 'web' || view.kind === 'lookup';
@@ -276,6 +279,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
     recent: recentGames(visible, 14).filter((g) => matches(g, q)),
     favs: sortGames(visible.filter((g) => g.overrides.favorite && matches(g, q)), 'playtime'),
     most: mostPlayed(visible, 14).filter((g) => matches(g, q)),
+    fresh: newGames(visible, 30, 14).filter((g) => matches(g, q)).slice(0, 14),
     cats: library.categories.map((c) => ({ name: c, games: sortGames(visible.filter((g) => g.overrides.categories?.includes(c) && matches(g, q)), 'title') })),
     sources: SOURCE_ORDER.map((s) => ({ id: s, games: sortGames(visible.filter((g) => g.source === s && matches(g, q)), settings.sort) }))
   }), [visible, q, library.categories, settings.sort]);
@@ -285,6 +289,8 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
     all: visible.length,
     favorites: visible.filter((g) => g.overrides.favorite).length,
     emulation: visible.filter((g) => g.source === 'quiver').length,
+    newly: newGames(visible).length,
+    single: singlePlayer(visible).length,
     hidden: library.games.filter((g) => g.overrides.hidden).length,
     byCategory: Object.fromEntries(library.categories.map((c) => [c, visible.filter((g) => g.overrides.categories?.includes(c)).length]))
   }), [visible, library.games, library.categories]);
@@ -332,6 +338,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
           </section>
         )}
         {Shelf({ name: t('Continue playing'), games: recent, v: { kind: 'recent' } })}
+        {Shelf({ name: t('New to the library'), games: shelves.fresh, v: { kind: 'new' } })}
         {Shelf({ name: t('Most played'), games: shelves.most, v: { kind: 'all' } })}
         {Shelf({ name: t('Favorites'), games: favs, v: { kind: 'favorites' } })}
         {shelves.cats.map((c) => (
@@ -377,7 +384,8 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
             // Section titles only make sense while the items are still grouped the default way.
             const head = !customNav && def.group === 'Explore' && NAV_ITEMS.find((n) => n.id === navIds[i - 1])?.group !== 'Explore';
             const v: View = id.startsWith('web:') ? { kind: 'web', id: id.slice(4), url: WEB_TABS.find((t) => t.id === id.slice(4))!.url } : ({ kind: id } as View);
-            const count = id === 'all' ? navCounts.all : id === 'favorites' ? navCounts.favorites : id === 'emulation' ? navCounts.emulation : undefined;
+            const count = id === 'all' ? navCounts.all : id === 'favorites' ? navCounts.favorites : id === 'emulation' ? navCounts.emulation
+              : id === 'new' ? navCounts.newly : id === 'single' ? navCounts.single : undefined;
             return (
               <div key={id} className="nav-wrap">
                 {head && <div className="nav-sec">{t('Explore')}</div>}

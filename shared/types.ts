@@ -43,9 +43,21 @@ export interface ScannedGame {
   stats?: { minutes?: number; lastPlayed?: number };
   /** Controller support as the Steam store lists it. Missing means not known yet. */
   controller?: PadSupport;
+  /** Single player, multiplayer, co-op. Missing means not known yet. */
+  modes?: PlayModes;
 }
 
 export type PadSupport = 'full' | 'partial' | 'none';
+
+/**
+ * How a game can be played, as the Steam store lists it. A game can be more than one of these, and
+ * missing means nobody has looked yet, which is not the same as a game with no modes at all.
+ */
+export interface PlayModes {
+  single?: boolean;
+  multi?: boolean;
+  coop?: boolean;
+}
 
 /** Things the player changes about a game. These survive rescans. */
 export interface GameOverrides {

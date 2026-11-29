@@ -1,11 +1,11 @@
 // Steam's public store service. It knows every app's real name, type and current artwork paths
 // (newer games use hashed image URLs that the old fixed paths miss).
-import type { Artwork, PadSupport } from '../shared/types';
+import type { Artwork, PadSupport, PlayModes } from '../shared/types';
 import { normTitle } from './scanners/owned';
 import { getInfoCache, setInfoCache } from './store';
 
 const ASSET_BASE = 'https://shared.akamai.steamstatic.com/store_item_assets/';
-export interface StoreItem { appid: number; name?: string; type?: number; art: Artwork; controller?: PadSupport }
+export interface StoreItem { appid: number; name?: string; type?: number; art: Artwork; controller?: PadSupport; modes?: PlayModes }
 
 export async function steamItems(ids: number[]): Promise<Map<number, StoreItem>> {
   const out = new Map<number, StoreItem>();
@@ -26,6 +26,7 @@ export async function steamItems(ids: number[]): Promise<Map<number, StoreItem>>
           name: it.name,
           type: it.type,
           controller: padOf(it),
+          modes: modesOf(it),
           art: {
             cover: url(a.library_capsule_2x ?? a.library_capsule),
             hero: url(a.library_hero_2x ?? a.library_hero),
@@ -39,6 +40,29 @@ export async function steamItems(ids: number[]): Promise<Map<number, StoreItem>>
     }
   }
   return out;
+}
+
+/**
+ * Steam store category ids for how a game is played: 2 single-player, 1 multi-player, 9 co-op,
+ * 36 online PvP, 37 shared-screen PvP, 38 online co-op, 39 shared-screen co-op. The two screen
+ * ones count as multiplayer too, since someone else is there.
+ */
+function modesFromCats(ids: number[]): PlayModes | undefined {
+  if (!ids.length) return undefined;
+  const has = (...want: number[]) => want.some((n) => ids.includes(n));
+  const modes: PlayModes = {
+    single: has(2),
+    multi: has(1, 36, 37, 38, 39, 9),
+    coop: has(9, 38, 39)
+  };
+  return modes.single || modes.multi || modes.coop ? modes : undefined;
+}
+
+/** How a store item can be played. Undefined when the item carries no category data at all. */
+function modesOf(it: any): PlayModes | undefined {
+  const c = it?.categories;
+  const lists = c && [c.supported_player_categoryids, c.feature_categoryids, c.controller_categoryids].filter(Array.isArray);
+  return lists?.length ? modesFromCats(lists.flat().map(Number)) : undefined;
 }
 
 /** Steam store category ids: 28 is full controller support, 18 is partial. */
@@ -61,18 +85,22 @@ function padOf(it: any): PadSupport | undefined {
   return lists?.length ? 'none' : undefined;
 }
 
-/** Slower per-game lookup on the store page data, for games the bulk call said nothing about. */
-export async function steamPad(appid: number): Promise<PadSupport | undefined> {
+/**
+ * Slower per-game lookup on the store page data, for games the bulk call said nothing about. One
+ * request answers both questions, so controller support and the play modes come back together.
+ */
+export async function steamFacts(appid: number): Promise<{ controller?: PadSupport; modes?: PlayModes }> {
   try {
     const r = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appid}&filters=categories`);
-    if (!r.ok) return undefined;
+    if (!r.ok) return {};
     const j: any = await r.json();
     const d = j?.[appid];
-    if (!d?.success) return undefined;
+    if (!d?.success) return {};
     const cats = Array.isArray(d.data?.categories) ? d.data.categories : [];
-    return padFromCats(cats.map((x: any) => Number(x.id)));
+    const ids = cats.map((x: any) => Number(x.id));
+    return { controller: padFromCats(ids), modes: modesFromCats(ids) };
   } catch {
-    return undefined;
+    return {};
   }
 }
 
