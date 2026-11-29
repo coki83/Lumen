@@ -26,8 +26,6 @@ import { downloadsPageName, openDownloadsPage, openLauncherLink } from './handof
 import { weather } from './weather';
 import { couchOpen, couchSetup, couchStatus, registerLink, wantsBig, BIG_ARG } from './couch';
 import { onVoice, startVoice, stopVoice, voiceState } from './voice';
-import { hideOverlay, overlayOpen, refreshOverlay, showOverlay } from './overlay';
-import { fpsCheck } from './perf';
 import { autoArt, listArt, searchArt } from './art';
 import { autoFreeArt, freeArt, lookup, lookupDetails, steamLocalArt } from './scraper';
 import { scanAll } from './scanners';
@@ -41,22 +39,62 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'lumen-img', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }
 ]);
 
+/**
+ * A slip anywhere in the main process puts Electron's own "A JavaScript error occurred" box on
+ * screen, which tells a player nothing and loses whatever they were doing. The error is written to
+ * `errors.log` in Lumen's own folder instead, and Lumen carries on.
+ */
+function noteError(kind: string, e: unknown): void {
+  try {
+    const where = path.join(app.getPath('userData'), 'errors.log');
+    const text = e instanceof Error ? `${e.message}\n${e.stack ?? ''}` : String(e);
+    require('node:fs').appendFileSync(where, `${new Date().toISOString()} ${kind}: ${text}\n\n`);
+  } catch {
+    // Nothing useful is left to do if even the log cannot be written.
+  }
+  console.error(kind, e);
+}
+process.on('uncaughtException', (e) => noteError('uncaught', e));
+process.on('unhandledRejection', (e) => noteError('rejected', e));
+
 let win: BrowserWindow | undefined;
+
+/**
+ * The window, but only while it is really there.
+ *
+ * `win` keeps pointing at a BrowserWindow that Windows has already taken apart, and every call on
+ * one of those throws "Object has been destroyed", which Electron shows as a crash box. That is
+ * easy to walk into while Lumen is closing: an installer, a shortcut or a second click starts
+ * Lumen again, the second-instance handler runs, and the window it reaches for is gone. Everything
+ * that touches the window goes through here.
+ */
+function live(): BrowserWindow | undefined {
+  return win && !win.isDestroyed() ? win : undefined;
+}
+
+/** The same for anything sent to the page, whose webContents can be gone on its own. */
+function toPage(channel: string, ...args: unknown[]): void {
+  const w = live();
+  if (!w || w.webContents.isDestroyed()) return;
+  w.webContents.send(channel, ...args);
+}
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', (_e, argv) => {
-  if (!win) return;
-  if (win.isMinimized()) win.restore();
-  win.show();
-  win.focus();
+  const w = live();
+  if (!w) return;
+  if (w.isMinimized()) w.restore();
+  w.show();
+  w.focus();
   // Started again with --bigscreen or lumen://bigscreen (a couch shortcut, OmniConsole, a controller tool).
   if (wantsBig(argv)) goBig();
 });
 
 function goBig() {
-  if (!win) return;
-  win.setFullScreen(true);
-  win.webContents.executeJavaScript("location.hash = 'bigscreen'").catch(() => undefined);
+  const w = live();
+  if (!w) return;
+  w.setFullScreen(true);
+  w.webContents.executeJavaScript("location.hash = 'bigscreen'").catch(() => undefined);
 }
 
 /**
@@ -93,10 +131,13 @@ async function createWindow() {
       webviewTag: true
     }
   });
+  // Nothing may reach the window once it has gone; see live().
+  win.on('closed', () => { win = undefined; });
   // F11 always toggles full screen, so the window can never get stuck.
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type === 'keyDown' && input.key === 'F11') {
-      win?.setFullScreen(!win.isFullScreen());
+      const w = live();
+      if (w) w.setFullScreen(!w.isFullScreen());
       e.preventDefault();
     }
   });
@@ -109,39 +150,16 @@ async function createWindow() {
   else await win.loadFile(path.join(__dirname, '..', '..', 'dist', 'index.html'), { hash: big ? 'bigscreen' : '' });
 }
 
-/**
- * Puts the overlay up or takes it down, by the setting and by what is in front.
- *
- * With "while a game is running" it is up whenever Lumen is not the window you are using, which is
- * what being in a game looks like from here, and down the moment you come back to Lumen, which has
- * the same readings on its own screens.
- */
-let peekTimer: NodeJS.Timeout | null = null;
-let overlayWatch: NodeJS.Timeout | null = null;
-async function syncOverlay() {
-  if (peekTimer) return;   // a peek is on screen; leave it alone until it is done
-  const settings = await store.getSettings();
-  const lumenInFront = !!win && !win.isDestroyed() && win.isFocused();
-  const want = !!settings.overlay && (settings.overlayWhen === 'always' || !lumenInFront);
-  if (want) await showOverlay(settings);
-  else hideOverlay();
-  if (want) refreshOverlay(settings);
-  // A focus event can be missed, and whether one arrives at all is the window manager's business,
-  // so while the overlay is meant to follow the window in front this keeps checking quietly.
-  const needWatch = !!settings.overlay && settings.overlayWhen !== 'always';
-  if (needWatch && !overlayWatch) overlayWatch = setInterval(() => void syncOverlay(), 2000);
-  if (!needWatch && overlayWatch) { clearInterval(overlayWatch); overlayWatch = null; }
-}
-
 /** After handing an install to a launcher, bring Lumen back to the front so it stays the thing you look at. */
 function keepFocus() {
   const grab = () => {
-    if (!win || win.isDestroyed()) return;
-    if (win.isMinimized()) win.restore();
-    win.setAlwaysOnTop(true);
-    win.show();
-    win.focus();
-    setTimeout(() => !win?.isDestroyed() && win?.setAlwaysOnTop(false), 1200);
+    const w = live();
+    if (!w) return;
+    if (w.isMinimized()) w.restore();
+    w.setAlwaysOnTop(true);
+    w.show();
+    w.focus();
+    setTimeout(() => live()?.setAlwaysOnTop(false), 1200);
   };
   for (const ms of [400, 1500, 3500, 6000]) setTimeout(grab, ms);
 }
@@ -185,7 +203,7 @@ async function pollDownloads(force = false) {
   }
   if (key !== dlWas || force) {
     dlWas = key;
-    win.webContents.send('downloads:changed', list);
+    toPage('downloads:changed', list);
   }
   // A download that just vanished usually means the game finished installing.
   if (!list.length && was && was !== '[]') doScan().then(broadcast).catch(() => undefined);
@@ -194,7 +212,7 @@ async function pollDownloads(force = false) {
 }
 
 function broadcast(state: LibraryState) {
-  win?.webContents.send('library:changed', state);
+  toPage('library:changed', state);
 }
 
 /** Fill in missing artwork after a scan, without blocking the scan result. */
@@ -429,7 +447,7 @@ function registerIpc() {
             const cur = (await store.findGame(id))?.overrides.playMinutes ?? 0;
             await store.updateOverrides(id, { playMinutes: cur + mins });
             broadcast(await store.getLibrary());
-            if (settings.minimizeOnLaunch) win?.restore();
+            if (settings.minimizeOnLaunch) live()?.restore();
           });
         }
         child.on('error', () => undefined);
@@ -437,7 +455,7 @@ function registerIpc() {
       }
       await store.updateOverrides(id, { lastPlayed: Date.now(), playCount: (g.overrides.playCount ?? 0) + 1 });
       broadcast(await store.getLibrary());
-      if (settings.minimizeOnLaunch && !win?.isFullScreen()) win?.minimize();
+      if (settings.minimizeOnLaunch && !live()?.isFullScreen()) live()?.minimize();
       return { ok: true };
     } catch (e: any) {
       return { ok: false, error: String(e?.message ?? e) };
@@ -488,14 +506,13 @@ function registerIpc() {
   ipcMain.handle('settings:save', async (_e, patch: Partial<Settings>) => {
     const s = await store.saveSettings(patch);
     if ('launchOnStartup' in patch || 'startInBigScreen' in patch) app.setLoginItemSettings({ openAtLogin: s.launchOnStartup, args: s.launchOnStartup && s.startInBigScreen ? [BIG_ARG] : [] });
-    if ('logoStyle' in patch) win?.setIcon(markIcon(s.logoStyle));
+    if ('logoStyle' in patch) live()?.setIcon(markIcon(s.logoStyle));
     if ('autoUpdate' in patch) autoUpdates(s.autoUpdate !== false);
-    if (Object.keys(patch).some((k) => k.startsWith('overlay'))) void syncOverlay();
     return s;
   });
 
   ipcMain.handle('dialog:pick', async (_e, kind: 'image' | 'exe' | 'audio' | 'video', multi?: boolean) => {
-    const res = await dialog.showOpenDialog(win!, {
+    const res = await dialog.showOpenDialog(live()!, {
       // Several at once for the controller backgrounds, where a console's set is a folder of files.
       properties: multi ? ['openFile', 'multiSelections'] : ['openFile'],
       filters:
@@ -534,7 +551,7 @@ function registerIpc() {
   ipcMain.handle('lookup:search', (_e, q: string) => lookup(q));
   ipcMain.handle('lookup:details', (_e, id: number) => lookupDetails(id));
   ipcMain.handle('file:saveText', async (_e, name: string, content: string) => {
-    const r = await dialog.showSaveDialog(win!, { defaultPath: name, filters: [{ name: 'CSV', extensions: ['csv'] }] });
+    const r = await dialog.showSaveDialog(live()!, { defaultPath: name, filters: [{ name: 'CSV', extensions: ['csv'] }] });
     if (r.canceled || !r.filePath) return false;
     await fs.writeFile(r.filePath, '\ufeff' + content, 'utf8');
     return true;
@@ -558,7 +575,7 @@ function registerIpc() {
   ipcMain.handle('launcher:icons', () => launcherIcons());
   ipcMain.handle('accounts:signIn', async (_e, id: AccountId) => {
     try {
-      const accounts = await signIn(id, win);
+      const accounts = await signIn(id, live());
       doScan().then(broadcast).catch(() => undefined);
       return { ok: true, accounts };
     } catch (e: any) {
@@ -570,7 +587,7 @@ function registerIpc() {
   ipcMain.handle('store:pulse', (_e, kind: PulseKind, refresh?: boolean) => pulse(kind, refresh).catch(() => []));
   ipcMain.handle('shortcut:global', (_e, accel: string) => setGlobal(accel));
   ipcMain.handle('shell:openFolder', (_e, p: string) => shell.openPath(p));
-  ipcMain.handle('window:fullscreen', (_e, on: boolean) => win?.setFullScreen(on));
+  ipcMain.handle('window:fullscreen', (_e, on: boolean) => live()?.setFullScreen(on));
   ipcMain.handle('weather', async (_e, force?: boolean) => { const st = await store.getSettings(); return weather(st.weatherCity ?? '', st.weatherUnit ?? 'c', !!force); });
   ipcMain.handle('sys:drives', (_e, refresh?: boolean) => drives(!!refresh).catch(() => []));
   ipcMain.handle('couch:status', () => couchStatus());
@@ -584,17 +601,6 @@ function registerIpc() {
   });
   ipcMain.handle('voice:stop', async () => { await stopVoice(); return voiceState(); });
   ipcMain.handle('voice:state', () => voiceState());
-  ipcMain.handle('overlay:sync', async () => { await syncOverlay(); return overlayOpen(); });
-  ipcMain.handle('overlay:fpsCheck', () => fpsCheck());
-  // A look at it without starting a game: up for a few seconds, then back to whatever the
-  // setting says. Settings uses this so the corner and the size can be seen while they are picked.
-  ipcMain.handle('overlay:peek', async (_e, seconds: number) => {
-    const settings = await store.getSettings();
-    await showOverlay(settings);
-    if (peekTimer) clearTimeout(peekTimer);
-    peekTimer = setTimeout(() => { peekTimer = null; void syncOverlay(); }, Math.max(2, Math.min(30, seconds || 8)) * 1000);
-    return overlayOpen();
-  });
   ipcMain.handle('app:quit', () => app.quit());
 }
 
@@ -610,20 +616,15 @@ app.whenReady().then(async () => {
   registerLink();
   // Heard words and the listener's own state both go straight to the window.
   onVoice(
-    (said) => win?.webContents.send('voice:heard', said),
-    (st) => win?.webContents.send('voice:state', st)
+    (said) => toPage('voice:heard', said),
+    (st) => toPage('voice:state', st)
   );
   await createWindow();
   setGlobal((await store.getSettings()).globalBigScreenKey);
   // Looking for a new version of Lumen. Nothing is downloaded or installed without a click.
-  watchForUpdates((s) => win?.webContents.send('update:changed', s), (await store.getSettings()).autoUpdate !== false);
-  // The overlay follows which window is in front, so it is there in a game and gone in Lumen.
-  win?.on('focus', () => void syncOverlay());
-  win?.on('blur', () => void syncOverlay());
-  win?.on('hide', () => void syncOverlay());
-  void syncOverlay();
+  watchForUpdates((s) => toPage('update:changed', s), (await store.getSettings()).autoUpdate !== false);
   // Tell the UI when the PC wakes so music and wallpapers can resume cleanly.
-  powerMonitor.on('resume', () => win?.webContents.send('app:resume'));
+  powerMonitor.on('resume', () => toPage('app:resume'));
   // Scan on startup so the library is fresh without a click. The window asks for one too,
   // which shows the spinner; whichever gets there first, only one scan runs.
   if ((await store.getSettings()).scanOnStart !== false) doScan().then(broadcast).catch(() => undefined);
@@ -673,11 +674,12 @@ function setGlobal(accel: string): boolean {
   if (!accel) return true;
   try {
     const ok = globalShortcut.register(accel, () => {
-      if (!win) return;
-      if (win.isMinimized()) win.restore();
-      win.show();
-      win.focus();
-      win.webContents.send('app:toggleBigScreen');
+      const w = live();
+      if (!w) return;
+      if (w.isMinimized()) w.restore();
+      w.show();
+      w.focus();
+      toPage('app:toggleBigScreen');
     });
     if (ok) currentGlobal = accel;
     return ok;
@@ -686,7 +688,7 @@ function setGlobal(accel: string): boolean {
   }
 }
 
-app.on('will-quit', () => { globalShortcut.unregisterAll(); void stopVoice(); hideOverlay(); });
+app.on('will-quit', () => { globalShortcut.unregisterAll(); void stopVoice(); });
 
 // The in-app browser (SteamDB, store pages): keep pop-up links inside the same tab, and never let pages
 // in it run with Lumen's own privileges.
