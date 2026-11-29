@@ -23,8 +23,7 @@ export default defineConfig({
     // Only one browser ever runs this: the Chromium inside Electron 33. Saying so stops Vite
     // transpiling and polyfilling for browsers that will never load the app.
     target: 'chrome130',
-    // Two pages: Lumen itself, and the transparent performance overlay in its own window.
-    rollupOptions: { input: { main: resolve(__dirname, 'src/index.html'), overlay: resolve(__dirname, 'src/overlay.html') } }
+    rollupOptions: { input: { main: resolve(__dirname, 'src/index.html') } }
   },
   server: { port: 5173, strictPort: true }
 });

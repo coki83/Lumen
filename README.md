@@ -27,8 +27,8 @@ your PC and gets out of the way when a game starts.
   it back to the games.
 - **Keeps itself up to date.** It watches this project's releases and offers the new version in
   Settings, with a download bar and one button to install and restart.
-- **Useful while you play.** A performance overlay, temperatures, drive space, achievements, game
-  news, deals and what the rest of the world is playing.
+- **Useful while you play.** Temperatures, drive space, achievements, game news, deals and what the
+  rest of the world is playing.
 
 It is Windows only, free, and MIT licensed.
 
@@ -54,7 +54,7 @@ The installer has to be built on Windows. GitHub Actions does it for every push,
 ## Everything else
 
 [**MANUAL.md**](MANUAL.md) is the full description: how each launcher is found, signing in to your
-accounts, artwork, voice control, the overlay, Big Screen, the controller, languages, where your
+accounts, artwork, voice control, Big Screen, the controller, languages, where your
 data lives, the project layout and the known limits.
 
 ## License and names

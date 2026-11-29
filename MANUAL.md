@@ -361,21 +361,6 @@ Lumen finds Quiver's own state in `%APPDATA%\com.quiverlauncher.app` (it also lo
 
 Play starts the game's own program directly, the same way Quiver's desktop and Steam shortcuts do, so it works without Quiver running. When the install records which program to start, that one is used; otherwise Lumen picks the most likely .exe in the install folder and ignores uninstallers and setup helpers. A Quiver Launcher 3 library is read too: its `apps.json` (or the older `games.json`), in `%LOCALAPPDATA%\QuiverLauncher` or beside a portable copy in your home, Downloads, Desktop, Games, Documents or Apps folder. Games Quiver knows about but has not installed are left out, since getting them is Quiver's own job. Quiver Launcher itself is not bundled with Lumen and none of its code is used: it is source-available under the Business Source License 1.1, and Lumen only reads the files it leaves on your PC.
 
-## Performance overlay
-
-Settings → General → Performance overlay puts a small panel over your game with the frame rate, the share of the processor in use, memory and temperature, each with the shape it has been making over the last minute and a half. It is off until you switch it on.
-
-![The overlay over a game](overlay-graphs.png)
-
-Three amounts: **One line** is the numbers in a single strip, **Rows** adds names and a bar each, and **Graphs** is the picture above. It can sit in any of the four corners, at any size from 80% to 180% so it still reads from a sofa, and it reads once a second by default. It never takes focus, never appears in the task bar, and every click goes straight through it, so it cannot get in the way of what you are playing. "Show it for a few seconds" in Settings puts it on screen while you pick the corner and the size.
-
-By default it is there **in a game**, which means whenever Lumen is not the window you are using, and it goes away the moment you come back to Lumen, which has the same readings on its own screens. You can also keep it up always.
-
-Two honest limits:
-
-- **Exclusive full screen.** A game in exclusive full screen owns the display, and nothing outside it can draw over it, Lumen included. Set the game to borderless or windowed full screen, which most now default to, and the overlay is there. Windows' own Game Bar has the same limit.
-- **Frames per second.** Counting another program's frames means putting code inside it while it draws. Lumen will not do that to your games: it risks the game and anti-cheat is right to mind. So Lumen reads the count that is already there if you run **RivaTuner Statistics Server**, which is what MSI Afterburner installs and what most Windows overlays are built on. That is read-only, out of a block of shared memory RTSS publishes on purpose, and Lumen never starts or installs it. Without RTSS the panel shows everything else and says so in place of the frame rate. **Check frames** in Settings says exactly what it found: no RTSS at all, RTSS running but not watching a game yet, or the reason reading it failed. If RTSS runs as administrator and Lumen does not, Windows can keep Lumen out of it; run both the same way. The processor, memory and temperature readings need nothing installed at all.
-
 ## Temperatures
 
 CPU, graphics card, motherboard and drive temperatures sit under Drive space in the desktop sidebar, **next to the Big Screen clock**, at the top of the Big Screen menu and in Settings, read again every fifteen seconds and only while the window is actually on screen. In Big Screen the header shows the CPU and the graphics card without opening anything; on a narrow window there is only room for the hotter of the two, and the rest is in the tooltip and in the menu. A reading turns amber when the part is warm and red when it is hot, with its own limits per part, because a drive at 60 °C is in trouble long before a CPU is. Where a machine reports a sensor per core, the line shows the hottest one and the tooltip lists them all.
