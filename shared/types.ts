@@ -288,6 +288,8 @@ export interface Settings {
   steamId: string;
   ownedSources: { steam: boolean; epic: boolean; galaxy: boolean; amazon: boolean };
   autoFetchArt: boolean;
+  /** Look for recomps on every drive, not only the ones RecompLauncher installed. */
+  recompSweep: boolean;
   customPaths: Partial<Record<SourceId, string>>;
 }
 

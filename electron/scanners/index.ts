@@ -20,7 +20,7 @@ const SCANNERS: Record<Exclude<SourceId, 'manual'>, (s: Settings) => Promise<Sca
   battlenet: () => scanBattlenet(),
   amazon: () => scanAmazon(),
   quiver: (s) => scanQuiver(s.customPaths.quiver),
-  recomp: (s) => scanRecomp(s.customPaths.recomp)
+  recomp: (s) => scanRecomp(s.customPaths.recomp, s.recompSweep !== false)
 };
 
 export async function scanAll(settings: Settings): Promise<{ games: ScannedGame[]; reports: ScanReport[] }> {

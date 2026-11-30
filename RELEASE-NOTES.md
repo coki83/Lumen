@@ -27,6 +27,7 @@ You will see that blue box the first time. It appears because this build is not 
 ### New in 0.2.0
 
 - **RecompLauncher games show up in Lumen.** Everything you installed with it appears on the Emulation tab beside Quiver's games, with its artwork, and Play starts it directly.
+- **Recomps you unpacked yourself are found too**, anywhere on any drive, by the manifest a recomp ships or by the program's own name. It is bounded and it can be switched off in Settings → Library.
 
 - **Lumen updates itself.** Settings → General → Updates tells you when a newer version is out, downloads it with a progress bar and installs it with one press. Only the installed copy can do this; the portable exe and the zip have nothing to install into.
 - **A background that follows your controller**, with a set that comes with Lumen for PlayStation and Xbox, and room for your own videos per make.

@@ -242,6 +242,14 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
                   );
                 })}
               </div>
+              <h4>Recomps on your drives</h4>
+              <Toggle
+                label="Find recomps anywhere on my drives"
+                hint="Looks on every drive for recompilations you unpacked yourself, not only the ones RecompLauncher installed. Runs during a scan and gives up after 20 seconds."
+                checked={s.recompSweep !== false}
+                onChange={(v) => set({ recompSweep: v })}
+              />
+
               <h4>Games you own but haven't installed</h4>
               <Toggle label="Show games that aren't installed" hint="They appear dimmed with an Install button that opens the right launcher" checked={s.showUninstalled} onChange={(v) => set({ showUninstalled: v })} />
               <div className="owned-box">

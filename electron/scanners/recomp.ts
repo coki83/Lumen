@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { ScannedGame } from '../../shared/types';
+import { drives } from '../disk';
 
 /**
  * RecompLauncher (github.com/elripalda/RecompLauncher) installs PC recompilations: console games
@@ -141,7 +142,7 @@ async function artOf(game: Installed, dir: string): Promise<ScannedGame['art']> 
   return art;
 }
 
-export async function scanRecomp(custom?: string): Promise<ScannedGame[]> {
+export async function scanRecomp(custom?: string, sweep = true): Promise<ScannedGame[]> {
   let dir: string | undefined;
   let lib: Library | undefined;
   for (const candidate of DATA_DIRS(custom)) {
@@ -152,7 +153,9 @@ export async function scanRecomp(custom?: string): Promise<ScannedGame[]> {
       break;
     }
   }
-  if (!dir || !lib?.installed) return [];
+  // No RecompLauncher on this PC, or nothing installed through it: the drives may still hold
+  // recomps unpacked by hand, which is the whole point of the sweep.
+  if (!dir || !lib?.installed) return sweep ? sweepRecomps() : [];
 
   const games: ScannedGame[] = [];
   for (const [key, game] of Object.entries(lib.installed)) {
@@ -175,5 +178,151 @@ export async function scanRecomp(custom?: string): Promise<ScannedGame[]> {
       art: await artOf(game, dir)
     });
   }
-  return games;
+  return sweep ? [...games, ...(await sweepRecomps(undefined, games.map((g) => g.installDir!)))] : games;
+}
+
+// ---------------------------------------------------------------------------
+// Recomps that RecompLauncher did not install
+//
+// Coki keeps recomps on several drives, unpacked by hand from the authors' own release zips, so
+// nothing in library.json knows about them. Those folders can still be recognised: a recomp ships
+// a manifest called recomplauncher.json at the top of its release, next to the program, and the
+// ones that do not are still called something with "recomp" in the program's name. Both are cheap
+// to spot, and neither needs RecompLauncher to be installed at all.
+//
+// A sweep of whole hard drives is the expensive part, not the recognising, so it is fenced in:
+// a depth limit, a folder budget, a time budget, and a list of places a game is never unpacked
+// into. It runs only during a scan, which is something the player asked for.
+
+/** The manifest a recomp ships at the top of its release, beside the program. */
+interface Manifest {
+  name?: string;
+  repo?: string;
+  start?: { program?: string[] | string };
+}
+
+/** Folders no recomp is ever unpacked into, and that would cost the sweep dearly. */
+const NEVER = new Set([
+  'windows', 'winnt', '$recycle.bin', 'system volume information', 'recovery', 'perflogs',
+  'program files', 'program files (x86)', 'programdata', 'msocache', 'config.msi',
+  'appdata', 'node_modules', '.git', '.svn', 'onedrive', 'dropbox', 'google drive',
+  '$windows.~bt', '$windows.~ws', 'intel', 'amd', 'nvidia', 'drivers', 'temp', 'tmp', 'cache'
+]);
+
+/** Folders inside a game that cannot themselves hold another game. */
+const INSIDE = /^(mods|saves|data|docs|looks|assets|bin|lib|locale|fonts|shaders|plugins|logs)$/i;
+
+const SWEEP_DEPTH = 5;
+const SWEEP_FOLDERS = 60000;
+const SWEEP_MS = 20000;
+
+/** A tidier name for a folder like "zelda-64-recomp" or "Starlight64_Recompiled". */
+function nameFromFolder(folder: string): string {
+  const words = path.basename(folder).replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return words.replace(/\b[a-z]/g, (c) => c.toUpperCase()) || path.basename(folder);
+}
+
+/**
+ * The program a manifest names: `start.program` is a list of paths inside the release, tried in
+ * order, and the first one that is actually there is the one the launcher would run.
+ */
+async function programFromManifest(dir: string, m: Manifest): Promise<string | undefined> {
+  const listed = m.start?.program;
+  const list = Array.isArray(listed) ? listed : listed ? [listed] : [];
+  for (const rel of list) {
+    if (typeof rel !== 'string' || !rel.trim()) continue;
+    const full = path.isAbsolute(rel) ? rel : path.join(dir, rel);
+    if (await exists(full)) return full;
+  }
+  return undefined;
+}
+
+/** A program whose own name says it is a recompilation, for a folder that ships no manifest. */
+const RECOMP_EXE = /recomp|recompiled|decomp(iled)?|port(ed)?64/i;
+
+/**
+ * Does this folder hold a recomp? The manifest is the sure answer; failing that, a program named
+ * like one. Returns what to start and what to call it, or nothing.
+ */
+async function recompIn(dir: string): Promise<{ exe: string; title: string; repo?: string } | undefined> {
+  const manifest = await readJson<Manifest>(path.join(dir, 'recomplauncher.json'));
+  if (manifest && typeof manifest === 'object') {
+    const exe = (await programFromManifest(dir, manifest)) ?? (await programOf(dir));
+    if (exe) return { exe, title: manifest.name?.trim() || nameFromFolder(dir), repo: manifest.repo };
+  }
+  let entries: import('node:fs').Dirent[] = [];
+  try {
+    entries = await fs.readdir(dir, { withFileTypes: true });
+  } catch {
+    return undefined;
+  }
+  const named = entries.find((e) => e.isFile() && e.name.toLowerCase().endsWith('.exe') && RECOMP_EXE.test(e.name) && !SKIP.test(e.name));
+  if (!named) return undefined;
+  return { exe: path.join(dir, named.name), title: nameFromFolder(dir) };
+}
+
+/**
+ * Walks a drive looking for recomp folders. Breadth first, so the shallow places people actually
+ * keep games are reached before any deep corner, and the budgets below cut it off rather than
+ * letting one crowded disk hold up a scan. A folder that turns out to be a recomp is not walked
+ * into: whatever is inside it belongs to that game.
+ */
+async function sweepRoot(root: string, found: Map<string, ScannedGame>, skip: Set<string>, until: number, budget: { left: number }): Promise<void> {
+  let level = [root];
+  for (let depth = 0; depth <= SWEEP_DEPTH && level.length; depth++) {
+    const next: string[] = [];
+    for (const dir of level) {
+      if (budget.left <= 0 || Date.now() > until) return;
+      budget.left--;
+      const key = dir.toLowerCase();
+      // A folder RecompLauncher already accounts for is neither listed again nor walked into.
+      if (skip.has(key) || found.has(key)) continue;
+      {
+        const hit = await recompIn(dir);
+        if (hit) {
+          found.set(key, {
+            id: `recomp:loose:${key}`,
+            source: 'recomp',
+            sourceGameId: `loose:${key}`,
+            title: hit.title,
+            installDir: dir,
+            launch: { kind: 'exe', target: hit.exe, cwd: dir },
+            art: {}
+          });
+          continue; // its own subfolders are its files, not more games
+        }
+      }
+      if (depth === SWEEP_DEPTH) continue;
+      let entries: import('node:fs').Dirent[] = [];
+      try {
+        entries = await fs.readdir(dir, { withFileTypes: true });
+      } catch {
+        continue; // a drive that is asleep, a folder Windows will not open: not worth a failed scan
+      }
+      for (const e of entries) {
+        if (!e.isDirectory() || e.isSymbolicLink()) continue;
+        const name = e.name.toLowerCase();
+        if (name.startsWith('.') || NEVER.has(name) || INSIDE.test(e.name)) continue;
+        next.push(path.join(dir, e.name));
+      }
+    }
+    level = next;
+  }
+}
+
+/**
+ * Every recomp on the PC that RecompLauncher did not install: the ones unpacked by hand onto any
+ * drive. `roots` is for testing; left out, it is every fixed and removable drive Windows reports.
+ */
+export async function sweepRecomps(roots?: string[], already: string[] = []): Promise<ScannedGame[]> {
+  const found = new Map<string, ScannedGame>();
+  const skip = new Set(already.map((d) => path.resolve(d).toLowerCase()));
+  const where = roots ?? (process.platform === 'win32' ? (await drives()).map((d) => `${d.letter}\\`) : []);
+  const until = Date.now() + SWEEP_MS;
+  const budget = { left: SWEEP_FOLDERS };
+  for (const root of where) {
+    if (Date.now() > until || budget.left <= 0) break;
+    await sweepRoot(root, found, skip, until, budget);
+  }
+  return [...found.values()];
 }

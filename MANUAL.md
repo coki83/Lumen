@@ -405,6 +405,16 @@ RecompLauncher writes `library.json` by writing a temporary file and renaming it
 
 Play starts the game directly, so it works without RecompLauncher running. The program comes from the record where there is one, which is the same one its own Play button uses; otherwise Lumen picks the most likely .exe in the folder and skips uninstallers and setup helpers. A game whose folder has gone, and an installer-style recomp that has not been set up yet, are both left out: a tile that cannot start anything is worse than no tile. Games RecompLauncher knows about but has not installed are left out too, since getting them is its own job.
 
+### Recomps you unpacked yourself
+
+Plenty of recomps never go through RecompLauncher at all: you download the author's release zip, unpack it on whichever drive has room, and run it from there. Lumen looks for those too, on **every drive Windows reports**, fixed and removable alike, during a scan.
+
+A folder counts as a recomp when it holds a `recomplauncher.json`, the manifest a recomp ships at the top of its release beside the program. The program is the first entry of that file's `start.program` list that actually exists, which is the one RecompLauncher itself would run; the name is the file's own `name` where it has one, otherwise the folder's name tidied up. A folder with no manifest still counts if it holds a program whose name says what it is, such as `Zelda64Recompiled.exe` or something ending in `Decompiled.exe`.
+
+Sweeping whole hard drives is the expensive part, so it is fenced in. It goes five folders deep, looks at no more than sixty thousand folders, gives up after twenty seconds, and never opens Windows, Program Files, ProgramData, AppData, recycle bins, cloud-sync folders or a folder whose name starts with a dot. A folder that turns out to be a recomp is not opened any further, since what is inside it belongs to that game. The folders RecompLauncher already knows about are skipped, so nothing is listed twice.
+
+Turn it off in Settings → Library → "Find recomps anywhere on my drives" if you would rather Lumen only listed what RecompLauncher installed. It is on to begin with.
+
 **None of RecompLauncher's code is in Lumen.** It is GPL-3.0, so copying from it would pull Lumen's MIT licence with it. Lumen reads the file it leaves on your PC, which is not copying it, and never starts it to ask it anything.
 
 ## No temperature readings, and nothing running in the background
