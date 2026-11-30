@@ -43,6 +43,7 @@ const api: LumenApi = {
   setFullscreen: (on) => ipcRenderer.invoke('window:fullscreen', on),
   weather: (f) => ipcRenderer.invoke('weather', f),
   drives: (r) => ipcRenderer.invoke('sys:drives', r),
+  padBattery: (r) => ipcRenderer.invoke('pad:battery', r),
   downloads: () => ipcRenderer.invoke('downloads:get'),
   clearDownload: (id) => ipcRenderer.invoke('downloads:clear', id),
   openDownloads: (source) => ipcRenderer.invoke('downloads:open', source),

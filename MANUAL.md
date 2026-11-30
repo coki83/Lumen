@@ -156,6 +156,12 @@ Logo files (SVG and PNG: mark, app icon, wordmark in dark and light) are in the 
 
 Menu icons move when you hover or select their button: gears turn, the home icon bounces, stars beat, arrows nudge, outlines redraw themselves. A selected game pops forward, a light sweeps across it, its artwork drifts slowly and its glow breathes. Settings → Appearance → Animations lets you choose the style: menu icons can be Lively, Pop, Draw, Spin or Off; a selected game can do Everything, Pop, Shine, Glow, Float, Tilt or Off; and speed can be Slow, Normal or Fast, with a live preview. Reduce motion turns all of it off.
 
+**Lumen's own switch decides, not Windows'.** With animation effects turned off in Windows'
+accessibility settings, Lumen used to silence the logo wherever it draws itself, including the Big
+Screen intro and the GG outro, even for somebody who had asked Lumen for the full show. Now Windows'
+preference only stands in before Lumen has read its own setting: if Reduce motion is off in
+Settings → Appearance, you get the animations.
+
 ## Menus and weather
 
 Settings → Menus & weather lets you reorder and hide the desktop sidebar items (and hide the Launchers and Collections lists), and reorder or hide the Big Screen tabs. The Big Screen tabs are Home, Controller, Library and Favorites; the Controller tab lists only the games that take a controller, full support first, then partial, each sorted by play time. The Big Screen menu (B or Start) is grouped into Library, Look, Sound and System.
@@ -388,23 +394,25 @@ Lumen finds Quiver's own state in `%APPDATA%\com.quiverlauncher.app` (it also lo
 
 Play starts the game's own program directly, the same way Quiver's desktop and Steam shortcuts do, so it works without Quiver running. When the install records which program to start, that one is used; otherwise Lumen picks the most likely .exe in the install folder and ignores uninstallers and setup helpers. A Quiver Launcher 3 library is read too: its `apps.json` (or the older `games.json`), in `%LOCALAPPDATA%\QuiverLauncher` or beside a portable copy in your home, Downloads, Desktop, Games, Documents or Apps folder. Games Quiver knows about but has not installed are left out, since getting them is Quiver's own job. Quiver Launcher itself is not bundled with Lumen and none of its code is used: it is source-available under the Business Source License 1.1, and Lumen only reads the files it leaves on your PC.
 
-## No sensors, and nothing running in the background
+## No temperature readings, and nothing running in the background
 
-Lumen reads no hardware sensors at all. The CPU, graphics card, motherboard and drive temperatures
-that earlier versions showed are gone, along with the code that read them: there is no sidebar
-block, no chip beside the Big Screen clock, no Big Screen menu section and no Settings switch for
-them. A controller's charge is not read either. Nothing is measured, so nothing can be wrong, and
-Lumen never starts a PowerShell to ask Windows about your hardware.
+Lumen reads no hardware temperatures. The CPU, graphics card, motherboard and drive readings that
+earlier versions showed are gone, along with the code behind them: there is no sidebar block, no
+chip beside the Big Screen clock, no Big Screen menu section and no Settings switch for them.
+Nothing in Lumen measures your PC's heat, so nothing in it can be wrong about it.
 
 Lumen also ships no sensor program and installs none. LibreHardwareMonitor was bundled for a day
 and taken out again: the binaries, the automatic setup, the Windows permission prompt, the logon
 task and the licence files are all gone.
 
-**Nothing repeats while you are not looking.** Every job in Lumen that runs on a timer, which now
-means drive space, the weather, game news, the launchers' download progress and watching for a
-controller, stops the moment the window is hidden or minimised and starts again when it comes back,
-catching up once so what you see is never stale. Left behind a game or in another window, Lumen
-sits still.
+A controller's charge is the one thing Lumen still asks Windows for. It is cheap, it is asked for
+at most once a minute, and never while the window is hidden. See **Your controller** below.
+
+**Nothing repeats while you are not looking.** Every job in Lumen that runs on a timer, which means
+drive space, the weather, game news, the launchers' download progress, the controller charge and
+watching for a controller, stops the moment the window is hidden or minimised and starts again when
+it comes back, catching up once so what you see is never stale. Left behind a game or in another
+window, Lumen sits still.
 
 ## Drive space
 
@@ -438,12 +446,13 @@ A game's page has an Uninstall button, in the desktop view and in Big Screen, an
 
 Every connected controller is listed under the Lumen logo, in the desktop sidebar and in the top left of Big Screen. With more than one, each line carries its player number, so two of the same pad still tell apart. Big Screen names up to two and shows a count beyond that, to keep the header small; the pad icon in the corner lists them all. The name comes from the controller itself, tidied up for reading: "DualSense Wireless Controller", "8BitDo Ultimate 2C Wireless" and so on. Every Xbox pad simply says "Xbox controller", because Windows hands over even a brand new Series pad under the old "Xbox 360 Controller" name, so the model in that string says nothing about the pad in your hands. An Elite or Adaptive pad keeps its model name. A pad that reports no usable name is shown by its maker where we can tell, and otherwise simply as "Compatible controller". Nothing is shown when no controller is connected. Some pads only appear to the app after their first button press, which is a browser rule, not a Lumen one.
 
-### No charge is shown
+### Battery
 
-Earlier versions drew a battery beside the name when Windows happened to publish one on the pad's
-Plug and Play entry. That reading has been taken out with the rest of the sensors: it needed a
-PowerShell every minute, it only ever worked for a pad paired over Bluetooth, and an invented
-number is worse than none. The names above cost nothing and ask Windows nothing.
+A controller whose charge Windows knows shows a battery beside its name, and beside the pad icon in the Big Screen header. The bar empties as the charge does, turns amber under a third and red under 15%, and the percentage sits next to it. In a Big Screen window narrower than 1500 pixels the header one is left out, because the row cannot hold it without pushing Exit off the screen; the one under the logo stays.
+
+**It only appears when Windows has a number to give.** There is no clean way to ask: the Gamepad API has no battery at all, and the one Windows call that answers properly for an Xbox pad is a C function that needs a native module Lumen does not have. What is left is Windows' own device store, where a device that reports its charge publishes it on its Plug and Play entry, and that is what Lumen reads, once a minute at most and never while the window is hidden (see **No temperature readings, and nothing running in the background** above).
+
+In practice that means a pad paired over **Bluetooth** on Windows 10 or 11. A pad on a cable has nothing to report, since it is running off the cable, and a pad on an Xbox wireless adapter usually keeps its charge to itself. When nothing comes back, no battery is drawn: an invented number is worse than none.
 
 ## Scanning
 

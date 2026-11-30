@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Battery } from '../components/Battery';
 import { usePad, usePadInfo, type PadAction } from '../lib/gamepad';
 import { usePadWallpaper } from '../lib/padwall';
 import { useRealKeyboard } from '../lib/keys';
@@ -614,12 +615,13 @@ function PadReadout() {
   const { pads } = usePadInfo();
   if (!pads.length) return null;
   return (
-    <div className="pad-readout" title={pads.map((p) => `Player ${p.index}: ${p.name}`).join('\n')}>
+    <div className="pad-readout" title={pads.map((p) => `Player ${p.index}: ${p.name}${p.battery === undefined ? '' : ` — battery ${p.battery}%`}`).join('\n')}>
       {pads.map((p) => (
         <div key={p.index} className="pad-line">
           <Icon name="gamepad" size={16} />
           {pads.length > 1 && <b className="pad-num">{p.index}</b>}
           <span className="nav-label">{p.name}</span>
+          {p.battery !== undefined && <Battery percent={p.battery} size={14} />}
         </div>
       ))}
     </div>

@@ -11,6 +11,7 @@ import { accountGames, accountsInfo, signIn, signOut } from './accounts';
 import { deals } from './deals';
 import { pulse } from './pulse';
 import { bundledPadVideos } from './padbg';
+import { padBatteries } from './padbattery';
 import { autoUpdates, check as checkUpdate, download as downloadUpdate, installNow, updateState, watchForUpdates } from './updater';
 import { drives } from './disk';
 import { steamFacts, steamItems, steamMatch } from './steamstore';
@@ -602,6 +603,7 @@ function registerIpc() {
   ipcMain.handle('window:fullscreen', (_e, on: boolean) => live()?.setFullScreen(on));
   ipcMain.handle('weather', async (_e, force?: boolean) => { const st = await store.getSettings(); return weather(st.weatherCity ?? '', st.weatherUnit ?? 'c', !!force); });
   ipcMain.handle('sys:drives', (_e, refresh?: boolean) => drives(!!refresh).catch(() => []));
+  ipcMain.handle('pad:battery', (_e, refresh?: boolean) => padBatteries(refresh));
   ipcMain.handle('couch:status', () => couchStatus());
   ipcMain.handle('couch:setup', (_e, on: boolean) => couchSetup(!!on));
   ipcMain.handle('couch:open', (_e, what) => couchOpen(what));

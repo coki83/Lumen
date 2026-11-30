@@ -270,6 +270,13 @@ export function createMockApi(): LumenApi {
       const t = setInterval(() => cb(mockDownloads()), 1000);
       return () => clearInterval(t);
     },
+    // ?battery=N pretends Windows reports that charge for the pad; ?battery=none reports nothing.
+    padBattery: async () => {
+      const q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('battery');
+      if (!q || q === 'none') return [];
+      const percent = Math.max(0, Math.min(100, Number(q) || 0));
+      return [{ name: 'Xbox Wireless Controller', percent }];
+    },
     drives: async () => [
       { letter: 'C:', label: 'Windows', total: 1000 * 1024 ** 3, free: 184 * 1024 ** 3, removable: false },
       { letter: 'D:', label: 'Games', total: 4000 * 1024 ** 3, free: 1260 * 1024 ** 3, removable: false },

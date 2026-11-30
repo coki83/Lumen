@@ -320,6 +320,14 @@ export interface Download {
   eta?: number;
 }
 
+/** A controller's charge, as Windows reports it. */
+export interface PadBattery {
+  /** The device's name as Windows gives it, e.g. "Xbox Wireless Controller". */
+  name: string;
+  /** 0 to 100. */
+  percent: number;
+}
+
 export interface GameInfo {
   steamAppId?: number;
   name?: string;
@@ -462,6 +470,8 @@ export interface LumenApi {
   weather(force?: boolean): Promise<WeatherInfo>;
   /** Every drive Windows can see, with how much room is left on it. */
   drives(refresh?: boolean): Promise<DriveInfo[]>;
+  /** What each controller Windows knows the charge of has left. Empty when it knows none. */
+  padBattery(refresh?: boolean): Promise<PadBattery[]>;
   downloads(): Promise<Download[]>;
   clearDownload(gameId: string): Promise<void>;
   /** Opens the launcher's own downloads list, so a queued or paused install can be resumed there. */

@@ -712,9 +712,16 @@ html[data-shape="square"] { --ar: 1 / 1; --arh: 1; --sw: 1.2; }
   45% { transform: scale(1.3); filter: drop-shadow(0 0 11px var(--logo-core-glow)); }
   100% { transform: scale(0); filter: none; }
 }
-/* Nobody should watch a line draw itself when they have asked the system for less movement. */
+/* Nobody should watch a line draw itself when they have asked for less movement. Lumen's own
+   switch decides: Settings > Appearance > Reduce motion sets data-motion on <html>, and only when
+   it says nothing does the system preference stand in. Windows reports "reduce" whenever animation
+   effects are off in its accessibility settings, which used to silence the mark even for somebody
+   who had asked Lumen for the full show. */
+html[data-motion="reduce"] .logo-mark,
+html[data-motion="reduce"] .logo-mark * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .logo-mark, .logo-mark * { animation: none !important; }
+  html:not([data-motion="full"]) .logo-mark,
+  html:not([data-motion="full"]) .logo-mark * { animation: none !important; }
 }
 .bs-boot { gap: 18px !important; animation: bootout 3s var(--ease) forwards !important; justify-items: center; overflow: hidden; }
 /* The intro mark is sized to the screen, not to a number of pixels: 150px is a badge on a
@@ -1474,7 +1481,9 @@ html[data-motion="reduce"] .shelf + .shelf::before,
 html[data-motion="reduce"] .bs-row + .bs-row::before,
 html[data-motion="reduce"] .rule-demo i { animation: none !important; opacity: .85; transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  .shelf + .shelf::before, .bs-row + .bs-row::before, .rule-demo i { animation: none !important; opacity: .85; transform: none; }
+  html:not([data-motion="full"]) .shelf + .shelf::before,
+  html:not([data-motion="full"]) .bs-row + .bs-row::before,
+  html:not([data-motion="full"]) .rule-demo i { animation: none !important; opacity: .85; transform: none; }
 }
 
 /* Backgrounds that follow the controller: one block per make, the one plugged in now marked. */

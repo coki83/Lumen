@@ -21,7 +21,7 @@ You will see that blue box the first time. It appears because this build is not 
 - **Controller first** everywhere: rebindable buttons, stick navigation that goes where you expect, and the pad working as a mouse when a launcher window wants an answer.
 - **Installs and uninstalls from inside Lumen**, with live progress, and a way straight into a launcher's own download list when something is stuck in its queue.
 - **What is happening**: gaming headlines, Steam's new releases and its live most-played chart, the weather, deals and your achievements.
-- **Your PC at a glance**: how much room is left on every drive.
+- **Your PC at a glance**: drive space, and a controller's battery where Windows reports one.
 - Twelve languages, eight tile styles, themes, wallpapers and music written for it.
 
 ### New in 0.2.0
@@ -30,13 +30,15 @@ You will see that blue box the first time. It appears because this build is not 
 - **A background that follows your controller**, with a set that comes with Lumen for PlayStation and Xbox, and room for your own videos per make.
 - **New to the library** and **Single player**, in the sidebar and as Big Screen tabs.
 - **The on-screen keyboard works in the desktop window too**, on the controller's Y button, so a pad can search without a keyboard on the desk.
-- **No sensors and no background polling.** Temperatures and the controller battery reading are gone, with the code that read them, so Lumen never asks Windows about your hardware. What it does check, such as drive space and the weather, it checks only while you are looking at it.
+- **No temperature readings and no background polling.** The CPU, graphics card, motherboard and drive temperatures are gone, with the code that read them. What Lumen still checks, such as drive space, the weather and a controller's charge, it checks only while you are looking at it.
 - A shorter README, with everything that was in it kept in MANUAL.md.
+- Fixed: the Big Screen intro and the GG outro did not animate on a PC with Windows' animation effects turned off. Lumen's own Reduce motion switch decides now.
 - Fixed: starting Lumen again while it was closing could show "A JavaScript error occurred in the main process".
 
 ### Known limits
 
 - Windows only.
+- A controller's battery only shows when Windows knows it, which in practice means a pad paired over Bluetooth.
 - Unsigned, so the SmartScreen box above.
 
 MIT licensed. Not connected to Valve, Epic, GOG, EA, Ubisoft, Microsoft, Blizzard, Amazon, Nintendo or Sony; their names appear only to say where a game came from. No launcher or console artwork, sounds or code is shipped.
