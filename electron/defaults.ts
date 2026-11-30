@@ -61,7 +61,6 @@ export const DEFAULT_SETTINGS: Settings = {
   bigScreenLayout: 'rows',
   bigScreenCardSize: 'large',
   bigScreenHints: 'auto',
-  tempsOn: true,
   bigScreenRows: ['recent', 'mostPlayed', 'favorites', 'all', 'sources'],
   settingsVersion: 2,
   enabledSources: { steam: true, epic: true, gog: true, ea: true, ubisoft: true, xbox: true, battlenet: true, amazon: true, quiver: true, manual: true },

@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| **Lumen Setup 0.1.0.exe** | The installer. Asks where to put it and makes the shortcuts. Take this one if you are not sure. |
-| **Lumen 0.1.0.exe** | Portable, one file, nothing installed. Good for a USB stick. |
+| **Lumen-0.2.0-setup.exe** | The installer. Asks where to put it, makes the shortcuts, and is the only copy that can update itself. Take this one if you are not sure. |
+| **Lumen-0.2.0-portable.exe** | Portable, one file, nothing installed. Good for a USB stick. |
 | **Lumen-win.zip** | The same program as a folder. Unzip it and run `Lumen.exe` inside. |
 
 Windows 10 or 11, 64-bit. Nothing else to install.
@@ -21,14 +21,22 @@ You will see that blue box the first time. It appears because this build is not 
 - **Controller first** everywhere: rebindable buttons, stick navigation that goes where you expect, and the pad working as a mouse when a launcher window wants an answer.
 - **Installs and uninstalls from inside Lumen**, with live progress, and a way straight into a launcher's own download list when something is stuck in its queue.
 - **What is happening**: gaming headlines, Steam's new releases and its live most-played chart, the weather, deals and your achievements.
-- **Your PC at a glance**: drive space, temperatures, and a controller's battery where Windows reports one.
+- **Your PC at a glance**: how much room is left on every drive.
 - Twelve languages, eight tile styles, themes, wallpapers and music written for it.
+
+### New in 0.2.0
+
+- **Lumen updates itself.** Settings → General → Updates tells you when a newer version is out, downloads it with a progress bar and installs it with one press. Only the installed copy can do this; the portable exe and the zip have nothing to install into.
+- **A background that follows your controller**, with a set that comes with Lumen for PlayStation and Xbox, and room for your own videos per make.
+- **New to the library** and **Single player**, in the sidebar and as Big Screen tabs.
+- **The on-screen keyboard works in the desktop window too**, on the controller's Y button, so a pad can search without a keyboard on the desk.
+- **No sensors and no background polling.** Temperatures and the controller battery reading are gone, with the code that read them, so Lumen never asks Windows about your hardware. What it does check, such as drive space and the weather, it checks only while you are looking at it.
+- A shorter README, with everything that was in it kept in MANUAL.md.
+- Fixed: starting Lumen again while it was closing could show "A JavaScript error occurred in the main process".
 
 ### Known limits
 
 - Windows only.
 - Unsigned, so the SmartScreen box above.
-- Temperatures come from what Windows itself can answer, which on most desktops is the graphics card and the drives. A per-core CPU and a motherboard reading need a driver Windows does not offer.
-- A controller's battery only shows when Windows knows it, which in practice means a pad paired over Bluetooth.
 
 MIT licensed. Not connected to Valve, Epic, GOG, EA, Ubisoft, Microsoft, Blizzard, Amazon, Nintendo or Sony; their names appear only to say where a game came from. No launcher or console artwork, sounds or code is shipped.

@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import type { PadVideo, Settings } from '../../shared/types';
 import { api } from './api';
+import { isAwake } from './awake';
 import { padBrand, type PadBrand } from './gamepad';
 
 export type PadVideoSets = { playstation: PadVideo[]; xbox: PadVideo[]; nintendo: PadVideo[]; other: PadVideo[] };
@@ -51,8 +52,7 @@ export function padVideosFor(
 /**
  * Which make of controller is in front, watched cheaply: the connect and disconnect events do the
  * work, and a slow poll catches a pad that only announces itself after its first button press.
- * `usePadInfo` would do this too, but it also asks Windows for battery levels, which this does not
- * need and which costs a PowerShell run.
+ * Nothing is asked of Windows, and the poll stops while the window is out of sight.
  */
 export function usePadBrand(): PadBrand | '' {
   const [brand, setBrand] = useState<PadBrand | ''>('');
@@ -64,7 +64,7 @@ export function usePadBrand(): PadBrand | '' {
     read();
     window.addEventListener('gamepadconnected', read);
     window.addEventListener('gamepaddisconnected', read);
-    const t = window.setInterval(read, 4000);
+    const t = window.setInterval(() => isAwake() && read(), 4000);
     return () => {
       window.removeEventListener('gamepadconnected', read);
       window.removeEventListener('gamepaddisconnected', read);

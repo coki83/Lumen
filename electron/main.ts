@@ -13,8 +13,6 @@ import { pulse } from './pulse';
 import { bundledPadVideos } from './padbg';
 import { autoUpdates, check as checkUpdate, download as downloadUpdate, installNow, updateState, watchForUpdates } from './updater';
 import { drives } from './disk';
-import { padBatteries } from './padbattery';
-import { temps, tempsNote } from './temps';
 import { steamFacts, steamItems, steamMatch } from './steamstore';
 import { clearDownload, downloads, lastDownloads, noteInstallStarted } from './downloads';
 import { padCursor, stopPadCursor } from './cursor';
@@ -208,7 +206,11 @@ async function pollDownloads(force = false) {
   // A download that just vanished usually means the game finished installing.
   if (!list.length && was && was !== '[]') doScan().then(broadcast).catch(() => undefined);
   if (dlTimer) clearTimeout(dlTimer);
-  dlTimer = setTimeout(() => pollDownloads(), list.length ? 1500 : 8000);
+  // While something is downloading the bar has to move, so it is read often. With nothing going on
+  // there is nothing to show, and looking every few seconds for the rest of the day is work nobody
+  // asked for: once a minute is enough, and half a minute while Lumen is the window in front.
+  const idle = live()?.isVisible() && !live()?.isMinimized() ? 30_000 : 60_000;
+  dlTimer = setTimeout(() => pollDownloads(), list.length ? 1500 : idle);
 }
 
 function broadcast(state: LibraryState) {
@@ -367,8 +369,6 @@ function registerIpc() {
     pollDownloads(true).catch(() => undefined);
     return lastDownloads();
   });
-  ipcMain.handle('pad:battery', (_e, refresh?: boolean) => padBatteries(refresh));
-  ipcMain.handle('sys:temps', async (_e, refresh?: boolean) => ({ list: await temps(refresh), note: tempsNote() }));
   ipcMain.handle('downloads:clear', (_e, id: string) => clearDownload(id));
   ipcMain.handle('downloads:open', (_e, source: SourceId) => openDownloadsPage(source));
   ipcMain.handle('downloads:launcher', (_e, source: SourceId) => downloadsPageName(source));

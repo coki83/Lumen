@@ -285,7 +285,6 @@ export const tr: Record<string, string> = {
   "{launcher} is holding this download. Its downloads list is open: press Resume there and Lumen follows along.": "{launcher} bu indirmeyi bekletiyor. İndirmeler listesi açık: orada Devam et tuşuna bas, Lumen kendiliğinden takip eder.",
   "Installing {name}. If {launcher} asks something, move the mouse with the stick and press A, then Lumen comes back on its own.": "{name} yükleniyor. {launcher} bir şey sorarsa fareyi çubukla oynat ve A tuşuna bas, sonra Lumen kendi başına geri gelir.",
   "Launching {name}…": "{name} başlatılıyor…",
-  "Temperatures": "Sıcaklıklar",
   "CPU": "İşlemci",
   "GPU": "Ekran kartı",
   "Motherboard": "Anakart",

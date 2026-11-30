@@ -881,20 +881,6 @@ input[type="range"].knav, select.knav { outline-offset: 5px; }
 @keyframes dl-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 
 /* Downloads in the sidebar */
-/* Temperatures: one line per part, amber when warm and red when hot. */
-.temps { display: flex; flex-direction: column; gap: 4px; padding: 2px 14px 8px; }
-.temp { display: flex; align-items: center; gap: 7px; font-size: .82rem; color: var(--muted); }
-.temp b { color: var(--text); font-size: .8rem; min-width: 34px; }
-.temp .temp-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.temp .temp-deg { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
-.temp.warm .temp-deg { color: var(--warn, #f2b63c); }
-.temp.hot .temp-deg { color: var(--bad, #ff5f56); }
-.temp.hot svg { color: var(--bad, #ff5f56); }
-.temp-panel { border-top: 1px solid var(--border); padding-top: 6px; }
-.sidebar.collapsed .temp-panel .temp b, .sidebar.collapsed .temp-panel .temp-name, .sidebar.collapsed .temp-panel .nav-sec { display: none; }
-.bs-menu .temps { padding: 2px 14px 10px; gap: 8px; }
-.bs-menu .temp { font-size: 1rem; }
-.bs-menu .temp b { font-size: 1rem; min-width: 46px; }
 .bs-menu-item { scroll-margin: 20px; }
 .dl-panel { padding: 6px 10px 10px; border-top: 1px solid var(--border); }
 .dl-row { padding: 6px 2px 8px; }
@@ -922,16 +908,8 @@ input[type="range"].knav, select.knav { outline-offset: 5px; }
 .pad-batt.low { color: var(--bad, #ff5f56); }
 .pad-line .pad-batt, .bs-pad-readout .pad-batt { margin-left: auto; }
 
-.bs-temps { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; flex: none; }
-.bs-temps svg { flex: none; opacity: .8; }
-.bs-temps b { font-variant-numeric: tabular-nums; font-size: .95em; white-space: nowrap; }
-.bs-temps b.warm { color: var(--warn, #f2b63c); }
-.bs-temps b.hot { color: var(--bad, #ff5f56); }
-/* Under about 1500px the tabs and the status row fill the header, so only the hottest of the two
-   fits. Everything is still in its tooltip and in the Big Screen menu. */
+/* Under about 1500px the tabs and the status row fill the header, so the extras give way. */
 @media (max-width: 1500px) {
-  .bs-temps b:not(.lead) { display: none; }
-  .bs-temps { gap: 6px; }
   /* The status row cannot hold the charge as well without pushing Exit off the screen. It is still
      on screen, under the logo with the controller it belongs to. */
   .bs-status .pad-batt { display: none; }

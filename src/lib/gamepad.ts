@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_KEYS, DEFAULT_PAD } from '../../shared/bindings';
-import { api } from './api';
+import { isAwake } from './awake';
 
 export type PadAction = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'start' | 'select';
 
@@ -203,68 +203,24 @@ export interface PadInfo {
   /** The first controller's name, for a one-line summary. */
   name: string;
   /** Every controller plugged in, in player order. */
-  pads: { index: number; name: string; battery?: number }[];
+  pads: { index: number; name: string }[];
   /** What make the first controller is, for the background that follows it. */
   brand: PadBrand | '';
 }
 
-/**
- * Words that say nothing about which controller this is. The browser's name for a pad and Windows'
- * name for the same pad rarely agree, but what they share is the interesting part: "Xbox Wireless
- * Controller" against "Xbox 360 Controller (XInput STANDARD GAMEPAD)" agree on "xbox" and nothing
- * else, and that is enough to pair a charge with a controller.
- */
-const VAGUE = /^(controller|gamepad|game|pad|wireless|bluetooth|xinput|standard|compatible|vendor|product|for|the|and|usb|hid|device|input|v\d+|\d+)$/i;
-
-function tokens(name: string): Set<string> {
-  return new Set(
-    name
-      .toLowerCase()
-      .replace(/\(.*?\)/g, ' ')
-      .split(/[^a-z0-9]+/)
-      .filter((w) => w.length > 1 && !VAGUE.test(w))
-  );
-}
-
-function sameController(a: string, b: string): boolean {
-  const ta = tokens(a);
-  for (const w of tokens(b)) if (ta.has(w)) return true;
-  return false;
-}
-
-/**
- * Puts each charge Windows reported against the controller it belongs to. Windows names a pad
- * differently from the browser, so a name match is tried first; failing that, one controller with
- * no charge and one charge with no controller can only be each other.
- */
-export function withBatteries(
-  pads: { index: number; name: string }[],
-  batteries: { name: string; percent: number }[]
-): { index: number; name: string; battery?: number }[] {
-  const spare = [...batteries];
-  const out: { index: number; name: string; battery?: number }[] = pads.map((p) => {
-    const i = spare.findIndex((b) => sameController(b.name, p.name));
-    return i < 0 ? { ...p } : { ...p, battery: spare.splice(i, 1)[0].percent };
-  });
-  const bare = out.filter((p) => p.battery === undefined);
-  if (bare.length === 1 && spare.length === 1) bare[0].battery = spare[0].percent;
-  return out;
-}
-
-/** The controllers plugged in right now, with what charge Windows knows about, for showing them. */
+/** The controllers plugged in right now, for showing their names. */
 export function usePadInfo(): PadInfo {
   const [info, setInfo] = useState<PadInfo>({ connected: false, name: '', pads: [], brand: '' });
-  const charge = useRef<{ name: string; percent: number }[]>([]);
   useEffect(() => {
     const read = () => {
       // Players are numbered from the order Windows hands the pads over, not from the array slot,
       // which leaves holes when a pad is unplugged.
       const live = [...(navigator.getGamepads?.() ?? [])].filter((p): p is Gamepad => !!p?.connected);
-      const pads = withBatteries(live.map((p, i) => ({ index: i + 1, name: padName(p.id) })), charge.current);
+      const pads = live.map((p, i) => ({ index: i + 1, name: padName(p.id) }));
       const brand = live[0] ? padBrand(live[0].id) : '';
       const next: PadInfo = { connected: pads.length > 0, name: pads[0]?.name ?? '', pads, brand };
       setInfo((was) => (
-        was.brand === brand && was.pads.length === pads.length && was.pads.every((p, i) => p.name === pads[i].name && p.battery === pads[i].battery)
+        was.brand === brand && was.pads.length === pads.length && was.pads.every((p, i) => p.name === pads[i].name)
           ? was
           : next
       ));
@@ -272,30 +228,13 @@ export function usePadInfo(): PadInfo {
     read();
     window.addEventListener('gamepadconnected', read);
     window.addEventListener('gamepaddisconnected', read);
-    // Some pads only appear after their first button press, and a battery can die mid-game,
-    // so a slow poll keeps the name honest without costing anything.
-    const t = window.setInterval(read, 2000);
-    // The charge comes from Windows, which means a PowerShell, so it is asked for far less often
-    // than the names are. It barely moves in two minutes.
-    const askCharge = (refresh = false) => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      api.padBattery?.(refresh).then((list) => {
-        charge.current = list;
-        read();
-      }).catch(() => {});
-    };
-    askCharge();
-    // Not forced: the main process keeps the answer for a minute, so two views open at once share
-    // one PowerShell instead of starting two.
-    const slow = window.setInterval(() => askCharge(), 120000);
-    const onPad = () => askCharge(true);
-    window.addEventListener('gamepadconnected', onPad);
+    // Some pads only appear after their first button press, so a slow poll keeps the name honest.
+    // Nothing is asked of Windows here and nothing runs while the window is out of sight.
+    const t = window.setInterval(() => isAwake() && read(), 2000);
     return () => {
       window.removeEventListener('gamepadconnected', read);
       window.removeEventListener('gamepaddisconnected', read);
-      window.removeEventListener('gamepadconnected', onPad);
       window.clearInterval(t);
-      window.clearInterval(slow);
     };
   }, []);
   return info;

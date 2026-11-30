@@ -29,14 +29,14 @@ your PC and gets out of the way when a game starts.
   it back to the games.
 - **Keeps itself up to date.** It watches this project's releases and offers the new version in
   Settings, with a download bar and one button to install and restart.
-- **Useful while you play.** Temperatures, drive space, achievements, game news, deals and what the
-  rest of the world is playing.
+- **Useful while you play.** Drive space, achievements, game news, deals and what the rest of the
+  world is playing. No sensors, and nothing checked while you are not looking at it.
 
 It is Windows only, free, and MIT licensed.
 
 ## Run it
 
-Unzip `Lumen-0.1.0-win.zip` anywhere and run `Lumen.exe`, or take the installer from the
+Unzip `Lumen-0.2.0-win.zip` anywhere and run `Lumen.exe`, or take the installer from the
 [latest release](https://github.com/coki83/Lumen/releases/latest). It is not code-signed, so Windows
 may warn you the first time: "More info", then "Run anyway".
 
@@ -51,7 +51,7 @@ npm run dist       # Windows installer and portable exe, in release/
 ```
 
 The installer has to be built on Windows. GitHub Actions does it for every push, and a tag like
-`v0.1.0` turns that build into a release.
+`v0.2.0` turns that build into a release.
 
 ## Everything else
 

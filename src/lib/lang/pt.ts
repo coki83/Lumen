@@ -285,7 +285,6 @@ export const pt: Record<string, string> = {
   "{launcher} is holding this download. Its downloads list is open: press Resume there and Lumen follows along.": "{launcher} está a reter esta transferência. A sua lista de transferências está aberta: prime Retomar aí e o Lumen acompanha sozinho.",
   "Installing {name}. If {launcher} asks something, move the mouse with the stick and press A, then Lumen comes back on its own.": "A instalar {name}. Se o {launcher} perguntar algo, move o rato com o analógico e prime A; depois o Lumen volta sozinho.",
   "Launching {name}…": "A iniciar {name}…",
-  "Temperatures": "Temperaturas",
   "CPU": "CPU",
   "GPU": "GPU",
   "Motherboard": "Placa principal",

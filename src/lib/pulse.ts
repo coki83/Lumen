@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import type { PulseItem, PulseKind } from '../../shared/types';
 import { api } from './api';
+import { isAwake } from './awake';
 
 /** Reads one of the live lists (news, new releases, world chart) for the vibes card. */
 export function usePulse(kind: PulseKind | undefined) {
@@ -19,7 +20,7 @@ export function usePulse(kind: PulseKind | undefined) {
     // Headlines are asked for again while the card is on screen, so an evening in Lumen is not
     // spent reading the same three. The main process decides what is actually fetched; a call
     // inside its cache still comes back in a different order, with what has not been seen first.
-    const again = kind === 'news' ? window.setInterval(ask, 4 * 60 * 1000) : 0;
+    const again = kind === 'news' ? window.setInterval(() => isAwake() && ask(), 4 * 60 * 1000) : 0;
     return () => { live = false; if (again) window.clearInterval(again); };
   }, [kind]);
   return state;

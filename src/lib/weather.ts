@@ -1,5 +1,6 @@
 // One shared weather reading for the whole app: header chips and the Weather wallpaper read the same value.
 import { useEffect, useSyncExternalStore } from 'react';
+import { isAwake } from './awake';
 import type { WallpaperId, WeatherInfo } from '../../shared/types';
 import { api } from './api';
 
@@ -22,7 +23,7 @@ export function useWeather(on: boolean, key = ''): WeatherInfo | null {
     if (!on) return;
     users++;
     refreshWeather();
-    if (!timer) timer = setInterval(() => refreshWeather(), 15 * 60_000);
+    if (!timer) timer = setInterval(() => isAwake() && refreshWeather(), 15 * 60_000);
     return () => { if (--users === 0 && timer) { clearInterval(timer); timer = undefined; } };
   }, [on, key]);
   return on ? w : null;

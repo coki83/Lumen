@@ -285,7 +285,6 @@ export const fr: Record<string, string> = {
   "{launcher} is holding this download. Its downloads list is open: press Resume there and Lumen follows along.": "{launcher} retient ce téléchargement. Sa liste de téléchargements est ouverte : appuyez sur Reprendre, Lumen suit tout seul.",
   "Installing {name}. If {launcher} asks something, move the mouse with the stick and press A, then Lumen comes back on its own.": "Installation de {name}. Si {launcher} demande quelque chose, déplacez la souris avec le stick et appuyez sur A, puis Lumen revient tout seul.",
   "Launching {name}…": "Lancement de {name}…",
-  "Temperatures": "Températures",
   "CPU": "Processeur",
   "GPU": "Carte graphique",
   "Motherboard": "Carte mère",

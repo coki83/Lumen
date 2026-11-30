@@ -14,7 +14,7 @@ It has two modes:
 
 ## Run it
 
-**Ready-made build**: unzip `Lumen-0.1.0-win.zip` anywhere and run `Lumen.exe`. It isn't code-signed, so Windows SmartScreen may warn the first time ("More info" → "Run anyway").
+**Ready-made build**: unzip `Lumen-0.2.0-win.zip` anywhere and run `Lumen.exe`. It isn't code-signed, so Windows SmartScreen may warn the first time ("More info" → "Run anyway").
 
 **From source** (needs Node.js 20 or newer):
 
@@ -29,7 +29,7 @@ npm run dist       # Windows installer + portable exe in release/
 Build the installer on Windows. Building it on Linux or macOS needs Wine.
 
 GitHub Actions builds Lumen on Windows for every push (`.github/workflows/build.yml`) and leaves the
-zip, the installer and the portable exe as artifacts. Pushing a tag like `v0.1.0` puts the same files
+zip, the installer and the portable exe as artifacts. Pushing a tag like `v0.2.0` puts the same files
 on a GitHub release.
 
 ## How each launcher is found
@@ -263,7 +263,7 @@ keeps the line and stops it moving.
 
 Settings → Appearance → Interface has two settings, and Lumen starts on **Full**, which is the launcher exactly as it has always been.
 
-**Minimal** strips the chrome back to the games. Panels give up their fills, their shadows and their blur; the sidebar keeps every place you can go but drops its section headings, the game counts, drive space and temperatures; the page you are on is marked with a bar in your accent colour instead of a filled pill; and the vibes card, the weather chip and the launcher badge on every tile step out of the way. In Big Screen the header keeps the name, the tabs and the clock, and the vibes card, the temperature and weather chips, the controller readout and the row of button hints along the bottom are gone.
+**Minimal** strips the chrome back to the games. Panels give up their fills, their shadows and their blur; the sidebar keeps every place you can go but drops its section headings, the game counts and drive space; the page you are on is marked with a bar in your accent colour instead of a filled pill; and the vibes card, the weather chip and the launcher badge on every tile step out of the way. In Big Screen the header keeps the name, the tabs and the clock, and the vibes card, the weather chip, the controller readout and the row of button hints along the bottom are gone.
 
 Nothing is taken out of the app, only off the screen. Every one of those things is still reachable, and switching back to Full brings it all straight back. Tiles are left alone either way: how they look is the tile style's business, further down the same tab.
 
@@ -388,34 +388,29 @@ Lumen finds Quiver's own state in `%APPDATA%\com.quiverlauncher.app` (it also lo
 
 Play starts the game's own program directly, the same way Quiver's desktop and Steam shortcuts do, so it works without Quiver running. When the install records which program to start, that one is used; otherwise Lumen picks the most likely .exe in the install folder and ignores uninstallers and setup helpers. A Quiver Launcher 3 library is read too: its `apps.json` (or the older `games.json`), in `%LOCALAPPDATA%\QuiverLauncher` or beside a portable copy in your home, Downloads, Desktop, Games, Documents or Apps folder. Games Quiver knows about but has not installed are left out, since getting them is Quiver's own job. Quiver Launcher itself is not bundled with Lumen and none of its code is used: it is source-available under the Business Source License 1.1, and Lumen only reads the files it leaves on your PC.
 
-## Temperatures
+## No sensors, and nothing running in the background
 
-CPU, graphics card, motherboard and drive temperatures sit under Drive space in the desktop sidebar, **next to the Big Screen clock**, at the top of the Big Screen menu and in Settings, read again every fifteen seconds and only while the window is actually on screen. In Big Screen the header shows the CPU and the graphics card without opening anything; on a narrow window there is only room for the hotter of the two, and the rest is in the tooltip and in the menu. A reading turns amber when the part is warm and red when it is hot, with its own limits per part, because a drive at 60 °C is in trouble long before a CPU is. Where a machine reports a sensor per core, the line shows the hottest one and the tooltip lists them all.
+Lumen reads no hardware sensors at all. The CPU, graphics card, motherboard and drive temperatures
+that earlier versions showed are gone, along with the code that read them: there is no sidebar
+block, no chip beside the Big Screen clock, no Big Screen menu section and no Settings switch for
+them. A controller's charge is not read either. Nothing is measured, so nothing can be wrong, and
+Lumen never starts a PowerShell to ask Windows about your hardware.
 
-Where the numbers come from, in order:
+Lumen also ships no sensor program and installs none. LibreHardwareMonitor was bundled for a day
+and taken out again: the binaries, the automatic setup, the Windows permission prompt, the logon
+task and the licence files are all gone.
 
-- **A hardware monitor you already run yourself**, if it publishes over WMI (`root/OpenHardwareMonitor` or `root/LibreHardwareMonitor`). The only source that has a motherboard, so it wins when it answers. Lumen does not ship one and does not install one.
-- **nvidia-smi**, which ships with the NVIDIA driver, for the graphics card.
-- **Windows' own thermal zones**, which many desktop boards answer vaguely or not at all, as a last resort for the CPU.
-- **The drives themselves**, through the storage reliability counters, which works on most SATA and NVMe disks whatever else is installed.
-
-### No helper program
-
-**Lumen installs nothing to read temperatures, and ships no sensor program.** LibreHardwareMonitor was bundled for a day and has been taken out again, at Coki's request: the binaries, the automatic setup, the Windows permission prompt, the logon task and the licence files are all gone, and the Windows zip is back to 118 MB.
-
-That sets an honest limit. A per-core CPU reading and a motherboard reading can only come through a kernel driver, and Windows offers none, so on most desktops the list is the graphics card and the drives, sometimes with a rough CPU thermal zone. Settings says exactly that rather than pretending a sensor is missing.
-
-If you already run a hardware monitor of your own and it publishes over WMI, Lumen picks its readings up, motherboard included. It is only read; it is never started, installed or configured by Lumen.
-
-**Check the sensors**, in Settings > General > Temperatures, asks for a fresh read and says what came back, such as "3 readings (gpu, disk), from Windows itself". When nothing comes back it says which of the two reasons it is: a PC that reports nothing Windows can reach, or PowerShell blocked. The Big Screen menu shows the same line.
-
-Settings > General > Temperatures has the switch to hide the whole thing, and Menus & weather > Desktop sidebar can hide just the sidebar block. With no sensor readable, Settings says so and the panels stay out of the way.
+**Nothing repeats while you are not looking.** Every job in Lumen that runs on a timer, which now
+means drive space, the weather, game news, the launchers' download progress and watching for a
+controller, stops the moment the window is hidden or minimised and starts again when it comes back,
+catching up once so what you see is never stale. Left behind a game or in another window, Lumen
+sits still.
 
 ## Drive space
 
 Lumen shows how much room is left on every drive Windows can see: a **Drive space** block at the bottom of the desktop sidebar, the same block at the top of the Big Screen menu, and a bigger one in Settings → General. Each drive has its letter, its name, how much is free, a bar for how full it is, and how many of your installed games live on it. The bar turns amber once less than a fifth is free and red under a tenth, so a drive that is filling up is obvious before you start a download.
 
-The numbers come from Windows itself (the logical disks it reports), including removable drives with games on them, and they are read again every minute while a panel is open. Nothing is sent anywhere. You can hide the sidebar block in Settings → Menus & weather, where it sits with the Launchers and Collections lists.
+The numbers come from Windows itself (the logical disks it reports), including removable drives with games on them, and they are read again every two minutes while a panel is on screen, never while the window is hidden. Nothing is sent anywhere. You can hide the sidebar block in Settings → Menus & weather, where it sits with the Launchers and Collections lists.
 
 ## Tile styles
 
@@ -443,13 +438,12 @@ A game's page has an Uninstall button, in the desktop view and in Big Screen, an
 
 Every connected controller is listed under the Lumen logo, in the desktop sidebar and in the top left of Big Screen. With more than one, each line carries its player number, so two of the same pad still tell apart. Big Screen names up to two and shows a count beyond that, to keep the header small; the pad icon in the corner lists them all. The name comes from the controller itself, tidied up for reading: "DualSense Wireless Controller", "8BitDo Ultimate 2C Wireless" and so on. Every Xbox pad simply says "Xbox controller", because Windows hands over even a brand new Series pad under the old "Xbox 360 Controller" name, so the model in that string says nothing about the pad in your hands. An Elite or Adaptive pad keeps its model name. A pad that reports no usable name is shown by its maker where we can tell, and otherwise simply as "Compatible controller". Nothing is shown when no controller is connected. Some pads only appear to the app after their first button press, which is a browser rule, not a Lumen one.
 
-### Battery
+### No charge is shown
 
-A controller whose charge Windows knows shows a battery beside its name, and beside the pad icon in the Big Screen header. The bar empties as the charge does, turns amber under a third and red under 15%, and the percentage sits next to it. In a Big Screen window narrower than 1500 pixels the header one is left out, because the row cannot hold it without pushing Exit off the screen; the one under the logo stays.
-
-**It only appears when Windows has a number to give.** There is no clean way to ask: the Gamepad API has no battery at all, and the one Windows call that answers properly for an Xbox pad is a C function that needs a native module Lumen does not have. What is left is Windows' own device store, where a device that reports its charge publishes it on its Plug and Play entry, and that is what Lumen reads, once a minute at most and never while the window is hidden.
-
-In practice that means a pad paired over **Bluetooth** on Windows 10 or 11. A pad on a cable has nothing to report, since it is running off the cable, and a pad on an Xbox wireless adapter usually keeps its charge to itself. When nothing comes back, no battery is drawn: an invented number is worse than none.
+Earlier versions drew a battery beside the name when Windows happened to publish one on the pad's
+Plug and Play entry. That reading has been taken out with the rest of the sensors: it needed a
+PowerShell every minute, it only ever worked for a pad paired over Bluetooth, and an invented
+number is worse than none. The names above cost nothing and ask Windows nothing.
 
 ## Scanning
 

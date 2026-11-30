@@ -301,7 +301,6 @@ export const en: Record<string, string> = {
   "{launcher} is holding this download. Its downloads list is open: press Resume there and Lumen follows along.": "{launcher} is holding this download. Its downloads list is open: press Resume there and Lumen follows along.",
   "Installing {name}. If {launcher} asks something, move the mouse with the stick and press A, then Lumen comes back on its own.": "Installing {name}. If {launcher} asks something, move the mouse with the stick and press A, then Lumen comes back on its own.",
   "Launching {name}…": "Launching {name}…",
-  "Temperatures": "Temperatures",
   "CPU": "CPU",
   "GPU": "GPU",
   "Motherboard": "Motherboard",

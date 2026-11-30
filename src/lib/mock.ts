@@ -270,44 +270,6 @@ export function createMockApi(): LumenApi {
       const t = setInterval(() => cb(mockDownloads()), 1000);
       return () => clearInterval(t);
     },
-    // ?battery=N pretends Windows reports that charge for the pad; ?battery=none reports nothing.
-    padBattery: async () => {
-      const q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('battery');
-      if (!q || q === 'none') return [];
-      const percent = Math.max(0, Math.min(100, Number(q) || 0));
-      return [{ name: 'Xbox Wireless Controller', percent }];
-    },
-    temps: async () => {
-      // ?sensors=none stands in for a PC Windows answers nothing about, so the empty state and the
-      // line it shows can be seen in the preview. ?sensors=windows is a PC with no hardware monitor
-      // running, which is what most desktops look like: a graphics card and the drives, no more.
-      const mode = new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('sensors') ?? '';
-      if (mode === 'none') {
-        return {
-          list: [] as any,
-          note: 'This PC reports no temperature that Windows can read on its own. Desktop boards usually keep the CPU and motherboard sensors behind a driver, and Windows has no way in; a graphics card answers through the NVIDIA driver and a drive through its own counters, and neither answered here.'
-        };
-      }
-      if (mode === 'windows') {
-        return {
-          list: [
-            { kind: 'gpu', label: 'NVIDIA GeForce RTX 3060', celsius: 61 + Math.round(Math.cos(Date.now() / 11000) * 5), source: 'windows' },
-            { kind: 'disk', label: 'Samples NVMe 1TB', celsius: 44, source: 'windows' },
-            { kind: 'disk', label: 'Backup HDD 4TB', celsius: 33, source: 'windows' }
-          ] as any
-        };
-      }
-      return {
-        list: [
-          { kind: 'cpu', label: 'Sample CPU - Core (Tctl/Tdie)', celsius: 52 + Math.round(Math.sin(Date.now() / 9000) * 6), source: 'monitor' },
-          { kind: 'cpu', label: 'Sample CPU - CCD1', celsius: 48, source: 'monitor' },
-          { kind: 'gpu', label: 'Sample GPU - Core', celsius: 61 + Math.round(Math.cos(Date.now() / 11000) * 5), source: 'monitor' },
-          { kind: 'board', label: 'Mainboard - System', celsius: 36, source: 'monitor' },
-          { kind: 'disk', label: 'Samples NVMe 1TB', celsius: 44, source: 'monitor' },
-          { kind: 'disk', label: 'Backup HDD 4TB', celsius: 33, source: 'monitor' }
-        ] as any
-      };
-    },
     drives: async () => [
       { letter: 'C:', label: 'Windows', total: 1000 * 1024 ** 3, free: 184 * 1024 ** 3, removable: false },
       { letter: 'D:', label: 'Games', total: 4000 * 1024 ** 3, free: 1260 * 1024 ** 3, removable: false },
@@ -363,7 +325,7 @@ function mockDownloads(): Download[] {
 /** What the browser mock says about updating, steered by `?update=` so each state can be seen. */
 function fakeUpdate(): UpdateState {
   const want = new URLSearchParams(location.search).get('update') ?? '';
-  const base = { version: '0.1.0', releases: 'https://github.com/coki83/Lumen/releases/latest' };
+  const base = { version: '0.2.0', releases: 'https://github.com/coki83/Lumen/releases/latest' };
   switch (want) {
     case 'available': return { ...base, phase: 'available', newVersion: '0.2.0', notes: 'Backgrounds that follow your controller, a shorter README, and the update you are reading about.', canInstall: true };
     case 'downloading': return { ...base, phase: 'downloading', newVersion: '0.2.0', percent: 42, perSecond: 3_200_000, canInstall: true };

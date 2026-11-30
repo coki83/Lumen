@@ -10,7 +10,6 @@ import { useRealKeyboard } from '../lib/keys';
 import type { AccountId, AccountInfo, ArtSourceId, CouchStatus, LogoStyle, PadVideo, Settings, SourceId, VoiceState } from '../../shared/types';
 import { Icon, Logo } from '../components/Icon';
 import { Drives, driveCounts } from '../components/Drives';
-import { Temps } from '../components/Temps';
 import { SAVERS } from '../components/Screensaver';
 import { Cover, SourceBadge, heroOf } from '../components/Cover';
 import { artOf } from '../lib/library';
@@ -83,8 +82,8 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
               </label>
               <p className="hint">
                 Full is Lumen as it has always been. Minimal strips the chrome back to the games: panels lose their
-                fills, shadows and blur, the sidebar keeps the places but drops its headings, counts, drive space and
-                temperatures, and the vibes card, the weather chip, the launcher badges on tiles and Big Screen's
+                fills, shadows and blur, the sidebar keeps the places but drops its headings, counts and drive
+                space, and the vibes card, the weather chip, the launcher badges on tiles and Big Screen's
                 button hints go away. Nothing is taken out of the app, only off the screen, and switching back to
                 Full brings it all straight back.
               </p>
@@ -379,16 +378,11 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
               <Toggle label="Ask before shutting down or restarting" checked={s.confirmPower} onChange={(v) => set({ confirmPower: v })} />
               <Toggle label="Start Lumen when Windows starts" checked={s.launchOnStartup} onChange={(v) => set({ launchOnStartup: v })} />
               <Toggle label="Minimize Lumen when a game starts" checked={s.minimizeOnLaunch} onChange={(v) => set({ minimizeOnLaunch: v })} />
-              <h4>{tx('Temperatures')}</h4>
-              <Toggle label="Show temperatures" hint="CPU, graphics card, motherboard and drives, in the desktop sidebar, next to the Big Screen clock and in the Big Screen menu. Read every fifteen seconds, and only while Lumen is on screen." checked={s.tempsOn !== false} onChange={(v) => set({ tempsOn: v })} />
-              <Temps always />
-              <TempCheck />
-              <p className="hint">Lumen reads what Windows itself can answer, and installs nothing to do it: drive temperatures through the storage counters, the graphics card through the NVIDIA driver, and on some boards a rough CPU thermal zone. A per-core CPU reading and a motherboard reading need a kernel driver that Windows does not offer, so most desktops show fewer lines than a dedicated monitoring tool would. If you already run one that publishes over WMI, its readings are picked up here too.</p>
               <h4>{tx('Drive space')}</h4>
               <Drives counts={driveCounts(library.games)} />
-              <p className="hint">How much room is left on every drive Windows can see, read again every half minute. The count is how many of your installed games sit on that drive. The bar turns amber under a fifth left and red under a tenth, so you can see before a download that a drive is nearly full.</p>
+              <p className="hint">How much room is left on every drive Windows can see, read again every two minutes while you are looking at this. The count is how many of your installed games sit on that drive. The bar turns amber under a fifth left and red under a tenth, so you can see before a download that a drive is nearly full.</p>
               <h4>About</h4>
-              <p className="hint">Lumen 0.1.0. Your library, settings and custom art are stored in %APPDATA%\Lumen.</p>
+              <About />
             </>
           )}
         </div>
@@ -806,32 +800,6 @@ function OrderList({ items, order, hidden, onChange, keepOne }: { items: { id: s
   );
 }
 
-/** Asks for a fresh read and says exactly what came back, which is the first thing to know. */
-function TempCheck() {
-  const [said, setSaid] = useState('');
-  const [busy, setBusy] = useState(false);
-  if (!api.temps) return null;
-  const check = async () => {
-    setBusy(true);
-    try {
-      const r = await api.temps!(true);
-      const kinds = [...new Set(r.list.map((x) => x.kind))].join(', ');
-      setSaid(r.list.length
-        ? `${r.list.length} readings (${kinds}), from ${r.list[0].source === 'monitor' ? 'a hardware monitor you are running' : 'Windows itself'}.`
-        : r.note || 'Nothing came back.');
-    } catch (e) {
-      setSaid(String((e as Error)?.message ?? e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="row">
-      <span className="lbl">Check the sensors{said && <small className="hint">{said}</small>}</span>
-      <button className="btn" disabled={busy} onClick={check}>{busy ? 'Checking…' : 'Check again'}</button>
-    </div>
-  );
-}
 
 function MenusTab() {
   const { settings: s, saveSettings: set } = useLumen();
@@ -1183,6 +1151,12 @@ function nameOfVideo(url: string, i: number): string {
   } catch {
     return url.length > 42 ? `${url.slice(0, 40)}…` : url || `Video ${i + 1}`;
   }
+}
+
+/** The version that is actually running, rather than one typed into the page and left behind. */
+function About() {
+  const { state } = useUpdate();
+  return <p className="hint">Lumen {state?.version ?? ''}. Your library, settings and custom art are stored in %APPDATA%\Lumen.</p>;
 }
 
 /** Animation style choices with a live preview. */

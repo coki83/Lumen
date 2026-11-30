@@ -285,7 +285,6 @@ export const ru: Record<string, string> = {
   "{launcher} is holding this download. Its downloads list is open: press Resume there and Lumen follows along.": "{launcher} держит эту загрузку. Список загрузок открыт: нажмите там «Продолжить», и Lumen продолжит следить сам.",
   "Installing {name}. If {launcher} asks something, move the mouse with the stick and press A, then Lumen comes back on its own.": "Устанавливаю {name}. Если {launcher} что-то спросит, подвиньте курсор стиком и нажмите A, потом Lumen вернётся сам.",
   "Launching {name}…": "Запускаю {name}…",
-  "Temperatures": "Температуры",
   "CPU": "Процессор",
   "GPU": "Видеокарта",
   "Motherboard": "Материнская плата",

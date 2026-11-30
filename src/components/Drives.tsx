@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useWhileVisible } from '../lib/awake';
 import type { DriveInfo } from '../../shared/types';
 import { api } from '../lib/api';
 import { t } from '../lib/i18n';
@@ -13,17 +14,18 @@ export function size(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
 }
 
-/** Reads the drives when the panel appears, then again every minute. */
+/**
+ * Reads the drives when the panel appears, and every two minutes after that while Lumen is on
+ * screen. Behind a game it reads nothing at all, and picks up again the moment you come back.
+ */
 export function useDrives(on = true): DriveInfo[] {
   const [list, setList] = useState<DriveInfo[]>([]);
-  useEffect(() => {
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
+  useWhileVisible(() => {
     if (!on) return;
-    let alive = true;
-    const read = () => api.drives().then((d) => alive && setList(d)).catch(() => {});
-    read();
-    const again = window.setInterval(read, 60000);
-    return () => { alive = false; window.clearInterval(again); };
-  }, [on]);
+    api.drives().then((d) => alive.current && setList(d)).catch(() => {});
+  }, 120000, [on]);
   return list;
 }
 

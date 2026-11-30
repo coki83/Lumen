@@ -285,7 +285,6 @@ export const hr: Record<string, string> = {
   "{launcher} is holding this download. Its downloads list is open: press Resume there and Lumen follows along.": "{launcher} drži ovo preuzimanje. Njegov popis preuzimanja je otvoren: pritisni Nastavi tamo i Lumen dalje prati sam.",
   "Installing {name}. If {launcher} asks something, move the mouse with the stick and press A, then Lumen comes back on its own.": "Instaliram {name}. Ako {launcher} nešto pita, pomakni miš palicom i pritisni A, a Lumen se zatim vrati sam.",
   "Launching {name}…": "Pokrećem {name}…",
-  "Temperatures": "Temperature",
   "CPU": "CPU",
   "GPU": "GPU",
   "Motherboard": "Matična ploča",

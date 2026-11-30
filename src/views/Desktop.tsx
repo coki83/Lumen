@@ -1,6 +1,5 @@
 import type { CSSProperties } from 'react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Battery } from '../components/Battery';
 import { usePad, usePadInfo, type PadAction } from '../lib/gamepad';
 import { usePadWallpaper } from '../lib/padwall';
 import { useRealKeyboard } from '../lib/keys';
@@ -17,7 +16,6 @@ import type { DesktopLayout, Game, SortKey, SourceId } from '../../shared/types'
 import { Cover, FallbackArt, SourceBadge, heroOf } from '../components/Cover';
 import { Icon, Logo } from '../components/Icon';
 import { Drives, driveCounts } from '../components/Drives';
-import { Temps } from '../components/Temps';
 import { Modal, Segmented } from '../components/ui';
 import { api } from '../lib/api';
 import { artOf, lastPlayedOf, minutesOf, mostPlayed, matches, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer } from '../lib/library';
@@ -456,12 +454,6 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
             <Drives compact counts={driveCounts(library.games)} />
           </div>
         )}
-        {settings.tempsOn !== false && !navHidden.includes('sec:temps') && (
-          <div className="drive-panel temp-panel">
-            <div className="nav-sec">{t('Temperatures')}</div>
-            <Temps />
-          </div>
-        )}
         <DownloadPanel />
         <UpdateNote onOpenSettings={() => setShowSettings(true)} />
         <div className="side-foot">
@@ -622,13 +614,12 @@ function PadReadout() {
   const { pads } = usePadInfo();
   if (!pads.length) return null;
   return (
-    <div className="pad-readout" title={pads.map((p) => `Player ${p.index}: ${p.name}${p.battery === undefined ? '' : ` — battery ${p.battery}%`}`).join('\n')}>
+    <div className="pad-readout" title={pads.map((p) => `Player ${p.index}: ${p.name}`).join('\n')}>
       {pads.map((p) => (
         <div key={p.index} className="pad-line">
           <Icon name="gamepad" size={16} />
           {pads.length > 1 && <b className="pad-num">{p.index}</b>}
           <span className="nav-label">{p.name}</span>
-          {p.battery !== undefined && <Battery percent={p.battery} size={14} />}
         </div>
       ))}
     </div>

@@ -4,10 +4,8 @@ import type { Game } from '../../shared/types';
 import { Cover, Disc, FallbackArt, SourceBadge, PadBadge, DownloadOverlay, discArtOf, wideChain, PAD_LABEL, heroOf } from '../components/Cover';
 import { Icon, Logo } from '../components/Icon';
 import { Drives, driveCounts } from '../components/Drives';
-import { TempChip, Temps } from '../components/Temps';
 import { useKeyboard } from '../components/Keyboard';
 import { api } from '../lib/api';
-import { Battery } from '../components/Battery';
 import { usePad, usePadInfo, type PadAction } from '../lib/gamepad';
 import { BIG_TABS } from '../lib/nav';
 import { artOf, lastPlayedOf, minutesOf, mostPlayed, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer } from '../lib/library';
@@ -312,7 +310,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
   }, [pos, tab, useGrid, rows.length]);
 
   useEffect(() => setPos({ r: 0, c: 0 }), [tab]);
-  // The menu is taller than a TV screen once the drives and temperatures are in it, and it
+  // The menu is taller than a TV screen once the drives are in it, and it
   // scrolls, so the selected row has to be brought into view. Without this the last entries sit
   // below the bottom edge: you can select them, you just cannot see what you selected.
   useEffect(() => {
@@ -478,7 +476,6 @@ export function BigScreen({ onExit }: { onExit(): void }) {
             : padInfo.pads.map((p) => (
               <div key={p.index} className="bs-pad-readout">
                 <Icon name="gamepad" size={16} />{padInfo.pads.length > 1 && <b className="pad-num">{p.index}</b>} {p.name}
-                {p.battery !== undefined && <Battery percent={p.battery} size={15} />}
               </div>
             ))}
         </div>
@@ -488,11 +485,9 @@ export function BigScreen({ onExit }: { onExit(): void }) {
           <span className="bs-hint-btn">RB</span>
         </nav>
         <div className="bs-status">
-          <span title={padInfo.pads.length ? padInfo.pads.map((p) => `Player ${p.index}: ${p.name}${p.battery === undefined ? '' : ` — battery ${p.battery}%`}`).join('\n') : 'No controller'} className={pad ? 'ok' : 'dim'}>
+          <span title={padInfo.pads.length ? padInfo.pads.map((p) => `Player ${p.index}: ${p.name}`).join('\n') : 'No controller'} className={pad ? 'ok' : 'dim'}>
             <Icon name="gamepad" size={22} />{padInfo.pads.length > 1 && <b className="pad-count">{padInfo.pads.length}</b>}
           </span>
-          {padInfo.pads[0]?.battery !== undefined && <Battery percent={padInfo.pads[0].battery!} size={20} />}
-          <TempChip />
           {weather?.ok && <span className="bs-weather" title={`${weather.label} in ${weather.place}, feels like ${weather.feels}°`}><Icon name={weatherIcon(weather)} size={22} /> {weather.temp}°</span>}
           {downloads.length > 0 && (
             <span className="bs-dl" title={downloadLabel(downloads[0])}>
@@ -698,7 +693,6 @@ export function BigScreen({ onExit }: { onExit(): void }) {
             <h2>{t('Menu')}</h2>
             <div className="bs-menu-sec">{t('Drive space')}</div>
             <Drives compact counts={driveCounts(library.games)} />
-            {settings.tempsOn !== false && <><div className="bs-menu-sec">{t('Temperatures')}</div><Temps showNote /></>}
             {menuItems.map((m, i) => (
               <div key={i} className="bs-menu-row">
                 {m.sec && m.sec !== menuItems[i - 1]?.sec && <div className="bs-menu-sec">{m.sec}</div>}

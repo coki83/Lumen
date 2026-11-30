@@ -236,8 +236,6 @@ export interface Settings {
   /** What a selected game tile does. */
   cardAnim?: 'full' | 'pop' | 'shine' | 'glow' | 'float' | 'tilt' | 'off';
   animSpeed?: 'slow' | 'normal' | 'fast';
-  /** Show CPU, GPU, motherboard and drive temperatures in the sidebar and the Big Screen menu. */
-  tempsOn?: boolean;
   /** Play the logo animation when Big Screen starts and exits. Missing counts as on. */
   bigScreenIntro?: boolean;
   /** Which mark Lumen uses for itself, everywhere it shows one. Missing counts as 'power'. */
@@ -320,24 +318,6 @@ export interface Download {
   bytesPerSecond?: number;
   /** Seconds left, when we can work it out. */
   eta?: number;
-}
-
-/** One temperature Windows (or a hardware monitor) will tell us about. */
-/** A controller's charge, as Windows reports it. */
-export interface PadBattery {
-  /** The device's name as Windows gives it, e.g. "Xbox Wireless Controller". */
-  name: string;
-  /** 0 to 100. */
-  percent: number;
-}
-
-export interface TempReading {
-  kind: 'cpu' | 'gpu' | 'board' | 'disk' | 'other';
-  /** What the sensor calls itself, e.g. "AMD Ryzen 7 5800X - Core (Tctl/Tdie)". */
-  label: string;
-  celsius: number;
-  /** "monitor" means a hardware monitor the player runs themselves answered, motherboard included. */
-  source: 'monitor' | 'windows';
 }
 
 export interface GameInfo {
@@ -482,10 +462,6 @@ export interface LumenApi {
   weather(force?: boolean): Promise<WeatherInfo>;
   /** Every drive Windows can see, with how much room is left on it. */
   drives(refresh?: boolean): Promise<DriveInfo[]>;
-  /** CPU, graphics card, motherboard and drive temperatures, and a line saying why there are none. */
-  temps(refresh?: boolean): Promise<{ list: TempReading[]; note?: string }>;
-  /** What each controller Windows knows the charge of has left. Empty when it knows none. */
-  padBattery(refresh?: boolean): Promise<PadBattery[]>;
   downloads(): Promise<Download[]>;
   clearDownload(gameId: string): Promise<void>;
   /** Opens the launcher's own downloads list, so a queued or paused install can be resumed there. */

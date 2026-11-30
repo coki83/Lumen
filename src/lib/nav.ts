@@ -21,8 +21,7 @@ export const NAV_ITEMS: NavDef[] = [
 export const NAV_SECTIONS = [
   { id: 'sec:launchers', label: 'Launchers list' },
   { id: 'sec:collections', label: 'Collections list' },
-  { id: 'sec:drives', label: 'Drive space' },
-  { id: 'sec:temps', label: 'Temperatures' }
+  { id: 'sec:drives', label: 'Drive space' }
 ];
 
 export const BIG_TABS = [
