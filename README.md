@@ -3,9 +3,9 @@
 **One library for every PC game, and a TV mode for the couch.**
 
 Lumen finds the games you already have in Steam, Epic Games, GOG, EA app, Ubisoft Connect, Xbox /
-Microsoft Store, Battle.net and Amazon Games, puts them in one library, and starts each one through
-its own launcher, so saves, achievements and cloud sync keep working. Emulators, itch.io games and
-anything else can be added by hand.
+Microsoft Store, Battle.net, Amazon Games, Quiver Launcher and RecompLauncher, puts them in one
+library, and starts each one through its own launcher, so saves, achievements and cloud sync keep
+working. Emulators, itch.io games and anything else can be added by hand.
 
 ![Lumen](ui-full-desktop.png)
 

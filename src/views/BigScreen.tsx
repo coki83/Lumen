@@ -10,7 +10,7 @@ import { Battery } from '../components/Battery';
 import { usePad, usePadInfo, type PadAction } from '../lib/gamepad';
 import { BIG_TABS } from '../lib/nav';
 import { artOf, lastPlayedOf, minutesOf, mostPlayed, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer } from '../lib/library';
-import { SOURCES, SOURCE_ORDER } from '../lib/sources';
+import { SOURCES, SOURCE_ORDER, isEmulation } from '../lib/sources';
 import { downloadLabel, downloadShort, downloadWaiting, useLumen } from '../lib/store';
 import { THEMES } from '../lib/themes';
 import { PowerMenu } from '../components/PowerMenu';
@@ -223,7 +223,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
     if (tab === 'New') return newGames(visible);
     if (tab === 'Single') return sortGames(singlePlayer(visible), 'playtime');
     // Quiver Launcher's games: ports, recompilations and fan projects, the console ones among them.
-    if (tab === 'Emulation') return sortGames(visible.filter((g) => g.source === 'quiver'), 'playtime');
+    if (tab === 'Emulation') return sortGames(visible.filter((g) => isEmulation(g.source)), 'playtime');
     if (tab === 'Home') return [...recentGames(visible, 100), ...sortGames(visible.filter((g) => !lastPlayedOf(g)), 'playtime')];
     return sortGames(visible, 'playtime');
   }, [tab, visible]);

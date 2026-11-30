@@ -9,6 +9,8 @@ export type SourceId =
   | 'amazon'
   /** Quiver Launcher: ports, recompilations and fan projects released on GitHub, GitLab and other forges. */
   | 'quiver'
+  /** RecompLauncher: PC recompilations of console games, installed from their authors' releases. */
+  | 'recomp'
   | 'manual';
 
 export interface LaunchSpec {

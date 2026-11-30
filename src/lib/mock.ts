@@ -36,7 +36,7 @@ const DEFAULTS: Settings = {
   layout: 'grid', cardSize: 180, cardRadius: 12, cardStyle: 'classic', logoStyle: 'power', vibesStyle: 'panel', vibesMood: 'auto', newsLanguage: 'auto', language: 'auto', showTitles: true, showSourceBadges: true, sort: 'playtime', fontScale: 1,
   font: 'theme', density: 'cozy', sidebarCollapsed: false, reduceMotion: false, startInBigScreen: false, launchOnStartup: false,
   minimizeOnLaunch: true, bigScreenLayout: 'rows', bigScreenRows: ['recent', 'favorites', 'all', 'sources'],
-  enabledSources: { steam: true, epic: true, gog: true, ea: true, ubisoft: true, xbox: true, battlenet: true, amazon: true, quiver: true, manual: true },
+  enabledSources: { steam: true, epic: true, gog: true, ea: true, ubisoft: true, xbox: true, battlenet: true, amazon: true, quiver: true, recomp: true, manual: true },
   steamGridDbKey: '',
   showUninstalled: true,
   steamApiKey: '',
@@ -50,7 +50,8 @@ const SAMPLE: [SourceId, string][] = [
   ['gog', 'Brass & Bramble'], ['ea', 'Velocity Circuit'], ['ea', 'Frontline Echo'], ['ubisoft', 'Crown of Ash'], ['ubisoft', 'Harbor Nights'],
   ['xbox', 'Skyward Farm'], ['xbox', 'Deepwater Station'], ['battlenet', 'Riftguard'], ['amazon', 'Lantern Keep'], ['manual', 'Retro Pocket Emulator'],
   ['steam', 'Saltmarsh Saga'], ['epic', 'Orbital Bakery'], ['gog', 'Wyrmwood'], ['ubisoft', 'Lowtide Heist'],
-  ['quiver', 'Clocktower 64 Recompiled'], ['quiver', 'Sunken Realm Port'], ['quiver', 'Pixel Racer Decompiled']
+  ['quiver', 'Clocktower 64 Recompiled'], ['quiver', 'Sunken Realm Port'], ['quiver', 'Pixel Racer Decompiled'],
+  ['recomp', 'Hero of Tides Recompiled'], ['recomp', 'Starlight 64 Recompiled']
 ];
 
 function makeGames(): Game[] {

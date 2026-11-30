@@ -1,4 +1,4 @@
-**One library for every PC game.** Lumen finds what you already own across Steam, Epic, GOG, EA, Ubisoft, Xbox, Battle.net, Amazon and Quiver, plus any game you point it at yourself, and launches each one through its own launcher. It has a desktop view and a Big Screen mode built for a TV and a controller.
+**One library for every PC game.** Lumen finds what you already own across Steam, Epic, GOG, EA, Ubisoft, Xbox, Battle.net, Amazon, Quiver and RecompLauncher, plus any game you point it at yourself, and launches each one through its own launcher. It has a desktop view and a Big Screen mode built for a TV and a controller.
 
 ### Which file to take
 
@@ -25,6 +25,8 @@ You will see that blue box the first time. It appears because this build is not 
 - Twelve languages, eight tile styles, themes, wallpapers and music written for it.
 
 ### New in 0.2.0
+
+- **RecompLauncher games show up in Lumen.** Everything you installed with it appears on the Emulation tab beside Quiver's games, with its artwork, and Play starts it directly.
 
 - **Lumen updates itself.** Settings → General → Updates tells you when a newer version is out, downloads it with a progress bar and installs it with one press. Only the installed copy can do this; the portable exe and the zip have nothing to install into.
 - **A background that follows your controller**, with a set that comes with Lumen for PlayStation and Xbox, and room for your own videos per make.

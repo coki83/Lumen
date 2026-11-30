@@ -10,7 +10,12 @@ export const SOURCES: Record<SourceId, { name: string; short: string; color: str
   battlenet: { name: 'Battle.net', short: 'BN', color: '#26a5f2' },
   amazon: { name: 'Amazon Games', short: 'AG', color: '#ff9f1c' },
   quiver: { name: 'Quiver Launcher', short: 'QV', color: '#59c3a0' },
+  recomp: { name: 'RecompLauncher', short: 'RC', color: '#c77dff' },
   manual: { name: 'Added by you', short: 'ME', color: '#c9b38a' }
 };
 
-export const SOURCE_ORDER: SourceId[] = ['steam', 'epic', 'gog', 'ea', 'ubisoft', 'xbox', 'battlenet', 'amazon', 'quiver', 'manual'];
+/** The launchers whose games belong on the Emulation tab: ports, recomps and fan projects. */
+export const EMULATION_SOURCES: SourceId[] = ['quiver', 'recomp'];
+export const isEmulation = (source: SourceId): boolean => EMULATION_SOURCES.includes(source);
+
+export const SOURCE_ORDER: SourceId[] = ['steam', 'epic', 'gog', 'ea', 'ubisoft', 'xbox', 'battlenet', 'amazon', 'quiver', 'recomp', 'manual'];

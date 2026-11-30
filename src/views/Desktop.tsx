@@ -20,7 +20,7 @@ import { Drives, driveCounts } from '../components/Drives';
 import { Modal, Segmented } from '../components/ui';
 import { api } from '../lib/api';
 import { artOf, lastPlayedOf, minutesOf, mostPlayed, matches, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer } from '../lib/library';
-import { SOURCES, SOURCE_ORDER } from '../lib/sources';
+import { SOURCES, SOURCE_ORDER, isEmulation } from '../lib/sources';
 import { downloadLabel, downloadWaiting, useLumen } from '../lib/store';
 import { AddGame } from './AddGame';
 import { GameEditor } from './GameEditor';
@@ -84,7 +84,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
       // Newest first is the whole point of this one, so it keeps that order whatever Sort says.
       case 'new': return newGames(visible).filter((g) => matches(g, q));
       case 'single': gs = singlePlayer(visible); break;
-      case 'emulation': gs = visible.filter((g) => g.source === 'quiver'); break;
+      case 'emulation': gs = visible.filter((g) => isEmulation(g.source)); break;
       case 'source': gs = visible.filter((g) => g.source === view.id); break;
       case 'category': gs = visible.filter((g) => g.overrides.categories?.includes(view.name)); break;
       default: gs = visible;
@@ -311,7 +311,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
   const navCounts = useMemo(() => ({
     all: visible.length,
     favorites: visible.filter((g) => g.overrides.favorite).length,
-    emulation: visible.filter((g) => g.source === 'quiver').length,
+    emulation: visible.filter((g) => isEmulation(g.source)).length,
     newly: newGames(visible).length,
     single: singlePlayer(visible).length,
     hidden: library.games.filter((g) => g.overrides.hidden).length,
@@ -589,9 +589,9 @@ function Empty({ q, view, onScan, onAdd }: { q: string; view: View; onScan(): vo
   if (view.kind === 'emulation') return (
     <div className="empty">
       <Icon name="joystick" size={48} />
-      <h3>{t('No Quiver Launcher games yet')}</h3>
-      <p>{t('This tab holds the ports, recompilations and fan projects you installed with Quiver Launcher. If yours lives somewhere else, put that folder in Settings → Library, next to the Quiver switch, then scan again.')}</p>
-      <p className="muted small">%APPDATA%\com.quiverlauncher.app · %LOCALAPPDATA%\QuiverLauncher · apps.json</p>
+      <h3>{t('No emulation games yet')}</h3>
+      <p>{t('This tab holds the ports, recompilations and fan projects you installed with Quiver Launcher or RecompLauncher. If either one keeps its data somewhere else, put that folder in Settings → Library, next to its switch, then scan again.')}</p>
+      <p className="muted small">%APPDATA%\com.quiverlauncher.app · %APPDATA%\com.recomplauncher.app · %LOCALAPPDATA%\QuiverLauncher</p>
       <div className="row-btns">
         <button className="btn primary" onClick={onScan}><Icon name="refresh" size={16} /> {t('Scan launchers')}</button>
       </div>

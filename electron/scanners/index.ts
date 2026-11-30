@@ -5,6 +5,7 @@ import { scanEa } from './ea';
 import { scanEpic } from './epic';
 import { scanGog } from './gog';
 import { scanQuiver } from './quiver';
+import { scanRecomp } from './recomp';
 import { scanSteam } from './steam';
 import { scanUbisoft } from './ubisoft';
 import { scanXbox } from './xbox';
@@ -18,7 +19,8 @@ const SCANNERS: Record<Exclude<SourceId, 'manual'>, (s: Settings) => Promise<Sca
   xbox: () => scanXbox(),
   battlenet: () => scanBattlenet(),
   amazon: () => scanAmazon(),
-  quiver: (s) => scanQuiver(s.customPaths.quiver)
+  quiver: (s) => scanQuiver(s.customPaths.quiver),
+  recomp: (s) => scanRecomp(s.customPaths.recomp)
 };
 
 export async function scanAll(settings: Settings): Promise<{ games: ScannedGame[]; reports: ScanReport[] }> {

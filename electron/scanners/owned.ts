@@ -94,7 +94,7 @@ const GALAXY_PLATFORMS: Record<string, SourceId> = {
 };
 const OPEN_LAUNCHER: Record<SourceId, string> = {
   steam: 'steam://open/games', epic: 'com.epicgames.launcher://store', gog: 'goggalaxy://', ea: 'origin2://library/open',
-  ubisoft: 'uplay://', xbox: 'ms-windows-store://downloadsandupdates', battlenet: 'battlenet://', amazon: 'amazon-games://', quiver: '', manual: ''
+  ubisoft: 'uplay://', xbox: 'ms-windows-store://downloadsandupdates', battlenet: 'battlenet://', amazon: 'amazon-games://', quiver: '', recomp: '', manual: ''
 };
 
 /**

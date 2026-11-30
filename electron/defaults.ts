@@ -63,7 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bigScreenHints: 'auto',
   bigScreenRows: ['recent', 'mostPlayed', 'favorites', 'all', 'sources'],
   settingsVersion: 2,
-  enabledSources: { steam: true, epic: true, gog: true, ea: true, ubisoft: true, xbox: true, battlenet: true, amazon: true, quiver: true, manual: true },
+  enabledSources: { steam: true, epic: true, gog: true, ea: true, ubisoft: true, xbox: true, battlenet: true, amazon: true, quiver: true, recomp: true, manual: true },
   steamGridDbKey: '',
   showUninstalled: true,
   steamApiKey: '',

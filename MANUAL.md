@@ -387,13 +387,25 @@ Settings. Without them Lumen still shows the game's total number of achievements
 store page, just without your progress. Games from other launchers show the total only, since
 those launchers do not publish per game achievement data.
 
-## Emulation: games from Quiver Launcher
+## Emulation: games from Quiver Launcher and RecompLauncher
 
 Lumen reads the library of [Quiver Launcher](https://github.com/tgeorgiadis/quiver-launcher), which installs the ports, recompilations and fan projects people publish on GitHub, GitLab and other forges, many of them console games brought to the PC. Its games appear in Lumen under their own **Emulation** tab: a sidebar item in the desktop view, between Recently played and Trending & deals, and a Big Screen tab between Controller and Library. The tab is always there, and says where Lumen looked when it finds nothing; hide it in Settings → Menus & weather if you do not use Quiver. Quiver is also listed with the other launchers in the sidebar and in Settings → Library, where it can be switched off like any of them.
 
 Lumen finds Quiver's own state in `%APPDATA%\com.quiverlauncher.app` (it also looks under `%LOCALAPPDATA%` and for the folder names `Quiver Launcher` and `QuiverLauncher`) and reads three files from it: the library, the installs and the catalog copy. From those it takes each game's name, its artwork (the capsule, hero and logo Quiver already has) and the folder it was installed into. Nothing is ever written back. If you keep Quiver's data somewhere else, point Lumen at that folder in Settings → Library, next to the Quiver switch.
 
 Play starts the game's own program directly, the same way Quiver's desktop and Steam shortcuts do, so it works without Quiver running. When the install records which program to start, that one is used; otherwise Lumen picks the most likely .exe in the install folder and ignores uninstallers and setup helpers. A Quiver Launcher 3 library is read too: its `apps.json` (or the older `games.json`), in `%LOCALAPPDATA%\QuiverLauncher` or beside a portable copy in your home, Downloads, Desktop, Games, Documents or Apps folder. Games Quiver knows about but has not installed are left out, since getting them is Quiver's own job. Quiver Launcher itself is not bundled with Lumen and none of its code is used: it is source-available under the Business Source License 1.1, and Lumen only reads the files it leaves on your PC.
+
+### RecompLauncher
+
+[RecompLauncher](https://github.com/elripalda/RecompLauncher) installs PC recompilations: console games rebuilt as native PC programs, fetched from their authors' own GitHub releases. Its games appear on the same **Emulation** tab, beside Quiver's, with an RC badge.
+
+Lumen finds it in `%APPDATA%\com.recomplauncher.app` and reads one file, `library.json`, which is where RecompLauncher records everything it has installed. From each entry it takes the name, the folder, the program to start and whatever cover, hero, logo or icon the launcher has already downloaded into its own `covers` folder. Nothing is written back. If your data folder is somewhere else, put it in Settings → Library next to the RecompLauncher switch.
+
+RecompLauncher writes `library.json` by writing a temporary file and renaming it, and keeps the last good copy as `library.recovered.json` when it has to move a damaged one aside. Lumen reads the recovered copy if the live one will not parse, so a bad write does not empty the tab.
+
+Play starts the game directly, so it works without RecompLauncher running. The program comes from the record where there is one, which is the same one its own Play button uses; otherwise Lumen picks the most likely .exe in the folder and skips uninstallers and setup helpers. A game whose folder has gone, and an installer-style recomp that has not been set up yet, are both left out: a tile that cannot start anything is worse than no tile. Games RecompLauncher knows about but has not installed are left out too, since getting them is its own job.
+
+**None of RecompLauncher's code is in Lumen.** It is GPL-3.0, so copying from it would pull Lumen's MIT licence with it. Lumen reads the file it leaves on your PC, which is not copying it, and never starts it to ask it anything.
 
 ## No temperature readings, and nothing running in the background
 
@@ -630,4 +642,4 @@ Settings, Big Screen: start after 1 to 20 minutes or off, which view, Big Screen
 
 Lumen is free software under the MIT license; see [LICENSE](LICENSE). It is an independent project with no connection to Valve, Epic Games, GOG, Electronic Arts, Ubisoft, Microsoft, Blizzard, Amazon, Nintendo or Sony. Steam, Epic Games Store, GOG, EA app, Ubisoft Connect, Xbox, Battle.net and Amazon Games are the trademarks of their owners and are used here only to say which launcher a game comes from. No artwork, sound or interface from a console or a launcher is shipped with Lumen: every icon, tune and animation in it was made for it. Game artwork is fetched from the stores' own public addresses and belongs to the publishers.
 
-OmniConsole, XFSET and Quiver Launcher are separate projects with their own licenses. Lumen links to them and, in Quiver's case, reads the files it leaves on your PC; none of their code is bundled or copied.
+OmniConsole, XFSET, Quiver Launcher and RecompLauncher are separate projects with their own licenses. Lumen links to them and, for Quiver and RecompLauncher, reads the files they leave on your PC; none of their code is bundled or copied.

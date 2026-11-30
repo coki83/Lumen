@@ -232,8 +232,8 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
                       <span className="src-name">{SOURCES[id].name}
                         <span className="hint">{s.enabledSources[id] === false ? 'Off' : r ? (r.error ? `Error: ${r.error}` : `${r.found} installed${r.owned !== undefined ? `, ${r.owned} owned` : ''}${r.ownedError ? ` (owned list: ${r.ownedError})` : ''}`) : 'Not scanned yet'}</span>
                       </span>
-                      {(id === 'steam' || id === 'epic' || id === 'quiver') && (
-                        <input className="path-input" placeholder={id === 'steam' ? 'Custom Steam folder (optional)' : id === 'epic' ? 'Custom Epic manifests folder (optional)' : 'Custom Quiver data folder (optional)'} value={s.customPaths[id] ?? ''} onChange={(e) => set({ customPaths: { ...s.customPaths, [id]: e.target.value } })} />
+                      {(id === 'steam' || id === 'epic' || id === 'quiver' || id === 'recomp') && (
+                        <input className="path-input" placeholder={id === 'steam' ? 'Custom Steam folder (optional)' : id === 'epic' ? 'Custom Epic manifests folder (optional)' : id === 'recomp' ? 'Custom RecompLauncher data folder (optional)' : 'Custom Quiver data folder (optional)'} value={s.customPaths[id] ?? ''} onChange={(e) => set({ customPaths: { ...s.customPaths, [id]: e.target.value } })} />
                       )}
                       <AccountButton id={id as AccountId} acc={acc} />
                       <button type="button" role="switch" aria-checked={s.enabledSources[id] !== false} className={`switch ${s.enabledSources[id] !== false ? 'on' : ''}`}
