@@ -261,8 +261,9 @@ a flourish between two rows rather than an arrow pointing one way.
 
 Four choices for what it does: **None** leaves the rows as they were, **Still** just draws the line, **Breathing** lets it rise and
 fall, and **Sweep** runs a light along it from the thin end to the thick one. Breathing is the default. In Big
-Screen only the row you are on moves, so the screen has one thing breathing on it and not six, and the line above
-that row carries a soft glow. In Minimal the line stays but drops the colour and is drawn in ink. Reduce motion
+Screen every line moves, each one offset from the one above so they breathe in turn rather than blinking
+together, and the line above the row you are on carries a soft glow. Until 30 November only the row you were on
+moved, which meant that on the first row, the one with no line above it, nothing moved at all. In Minimal the line stays but drops the colour and is drawn in ink. Reduce motion
 keeps the line and stops it moving.
 
 ## Full or Minimal

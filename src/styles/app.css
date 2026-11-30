@@ -1446,10 +1446,15 @@ html[data-rule="sweep"] .rule-demo i {
   to { background-position: 130% 0, 0 0; }
 }
 
-/* In Big Screen the row you are on is the one worth lighting; the rest sit back and hold still. */
+/* In Big Screen the row you are on is the one worth lighting, so it carries the glow. Every line
+   still moves, though: pausing the rest meant that on the first row, which has no line above it,
+   nothing on the screen moved at all, and the lines read as broken. They are offset from each
+   other instead, so the screen breathes rather than blinking in one block. */
 .bs-row + .bs-row.active::before { filter: drop-shadow(0 0 calc(var(--rule-h) * 1.6) color-mix(in srgb, var(--accent) 55%, transparent)); }
-html[data-rule="pulse"] .bs-row + .bs-row:not(.active)::before,
-html[data-rule="sweep"] .bs-row + .bs-row:not(.active)::before { animation-play-state: paused; }
+/* The prefix is not decoration: the effect rules above set the `animation` shorthand, which resets
+   the delay, and they carry an attribute selector. Without one here they would out-weigh these. */
+html[data-rule] .bs-row:nth-child(2n) + .bs-row::before { animation-delay: calc(-1.2s * var(--aspd, 1)); }
+html[data-rule] .bs-row:nth-child(3n) + .bs-row::before { animation-delay: calc(-2.4s * var(--aspd, 1)); }
 
 /* The second shape: thin at both ends, full weight in the middle, like a drawn flourish. The colour
    has to turn round with it, so the stops live in --rule-ink and every rule above reads that one
