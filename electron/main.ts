@@ -31,6 +31,8 @@ import { scanAll } from './scanners';
 import { gogArt } from './scanners/gog';
 import { normTitle, scanOwned } from './scanners/owned';
 import * as store from './store';
+import { backupSaves, cloudFolders, cloudSaves, guessSaves, restoreSaves, saveStatus, undoRestore } from './saves';
+import { driveAccount, driveSignIn, driveSignOut } from './gdrive';
 
 const MEDIA_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.ico', '.avif', '.mp3', '.ogg', '.wav', '.flac', '.m4a', '.opus', '.mp4', '.webm', '.mkv', '.mov']);
 
@@ -461,6 +463,13 @@ function registerIpc() {
             await store.updateOverrides(id, { playMinutes: cur + mins });
             broadcast(await store.getLibrary());
             if (settings.minimizeOnLaunch) live()?.restore();
+            // Cloud saves: the game has just written its last save, so this is the moment to carry
+            // it up. Once per game session, never on a timer.
+            const now = await store.getSettings();
+            if (now.cloudSaveTarget && now.cloudSaveAuto !== false && (await store.findGame(id))?.overrides.savePath) {
+              const r = await backupSaves(id);
+              live()?.webContents.send('saves:backedUp', { id, ok: r.ok, error: r.error });
+            }
           });
         }
         child.on('error', () => undefined);
@@ -616,6 +625,30 @@ function registerIpc() {
   ipcMain.handle('voice:stop', async () => { await stopVoice(); return voiceState(); });
   ipcMain.handle('voice:state', () => voiceState());
   ipcMain.handle('app:quit', () => app.quit());
+  ipcMain.handle('saves:folders', () => cloudFolders());
+  ipcMain.handle('saves:guess', (_e, id: string) => guessSaves(id).catch(() => []));
+  ipcMain.handle('saves:status', (_e, id: string) => saveStatus(id));
+  ipcMain.handle('saves:backup', (_e, id: string) => backupSaves(id));
+  ipcMain.handle('saves:restore', async (_e, id: string) => {
+    const r = await restoreSaves(id);
+    broadcast(await store.getLibrary()); // a restore can fill in the game's save folder
+    return r;
+  });
+  ipcMain.handle('saves:undo', (_e, id: string) => undoRestore(id));
+  ipcMain.handle('saves:list', async () => cloudSaves((await store.getLibrary()).games));
+  ipcMain.handle('drive:account', () => driveAccount());
+  ipcMain.handle('drive:signIn', async () => {
+    try {
+      return { ok: true, account: await driveSignIn() };
+    } catch (e: any) {
+      return { ok: false, error: String(e?.message ?? e) };
+    }
+  });
+  ipcMain.handle('drive:signOut', () => driveSignOut());
+  ipcMain.handle('dialog:folder', async () => {
+    const res = await dialog.showOpenDialog(live()!, { properties: ['openDirectory', 'createDirectory'] });
+    return res.canceled ? undefined : res.filePaths[0];
+  });
 }
 
 app.whenReady().then(async () => {

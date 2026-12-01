@@ -27,6 +27,8 @@ your PC and gets out of the way when a game starts.
 - **Yours to look at.** Themes, fonts, tile shapes and styles, live wallpapers, a background that
   changes with the controller you plug in, calm music written for it, and a Minimal mode that strips
   it back to the games.
+- **Cloud saves.** Your saves follow you to another PC through Google Drive, which Lumen signs in
+  to itself, or a OneDrive, Dropbox or Drive folder. Restoring always asks first and can be undone.
 - **Keeps itself up to date.** It watches this project's releases and offers the new version in
   Settings, with a download bar and one button to install and restart.
 - **Useful while you play.** Drive space, achievements, game news, deals and what the rest of the

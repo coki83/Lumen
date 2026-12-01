@@ -74,6 +74,13 @@ export interface GameOverrides {
   playMinutes?: number;
   addedAt?: number;
   notes?: string;
+  /** The name of this game's saves in the cloud, when it was linked to saves another PC made. */
+  saveKey?: string;
+  /**
+   * Where this game keeps its saves, for cloud saves. Written with %APPDATA%-style markers in
+   * place of this PC's own folders, so the same line points at the right place on another PC.
+   */
+  savePath?: string;
 }
 
 export interface Game extends ScannedGame {
@@ -170,6 +177,21 @@ export interface Settings {
    * are always the player's choice; this only decides whether Lumen asks. On by default.
    */
   autoUpdate?: boolean;
+  /**
+   * Cloud saves: a folder that Google Drive, OneDrive or Dropbox keeps in step, where Lumen puts a
+   * copy of each game's saves. Empty means cloud saves are off.
+   */
+  cloudSaveFolder?: string;
+  /**
+   * Where cloud saves go: 'gdrive' is Lumen's own sign-in to Google Drive, 'folder' is a folder a
+   * sync app keeps in step. Missing means off.
+   */
+  cloudSaveTarget?: 'gdrive' | 'folder';
+  /** The player's own Google OAuth client, made in Google Cloud. The same on every PC. */
+  googleClientId?: string;
+  googleClientSecret?: string;
+  /** Copy a game's saves to the cloud folder each time it closes. On by default. */
+  cloudSaveAuto?: boolean;
   wallpaper: WallpaperId;
   videoFile: string;
   bigScreenBackground: 'game' | 'wallpaper';
@@ -431,6 +453,57 @@ export interface VoiceState {
   error: string | null;
 }
 
+/** A folder on this PC that a cloud app keeps in step with the cloud. */
+export interface CloudFolder {
+  kind: 'gdrive' | 'onedrive' | 'dropbox';
+  /** "Google Drive", "OneDrive", "Dropbox", with the account kind when there are two. */
+  label: string;
+  path: string;
+}
+
+/** Lumen's own sign-in to Google Drive. */
+export interface DriveAccount {
+  /** A client ID has been pasted in. */
+  configured: boolean;
+  signedIn: boolean;
+  email?: string;
+  name?: string;
+}
+
+/** Where one game's saves stand, here and in the cloud folder. */
+export interface SaveStatus {
+  /** The save folder on this PC, markers filled in. Missing when none is set. */
+  local?: string;
+  localExists: boolean;
+  /** Newest change to any file in the save folder on this PC. */
+  localAt?: number;
+  localFiles?: number;
+  localBytes?: number;
+  /** The copy in the cloud folder, when there is one. */
+  cloud?: { at: number; pc: string; files: number; bytes: number; savePath: string };
+  /** Where the cloud copy lives, for the line that says so: "Google Drive" or the folder. */
+  where?: string;
+  /** Reading the cloud failed; the words say why. */
+  cloudError?: string;
+  /** The cloud copy was made on another PC after the last change here. */
+  newerInCloud: boolean;
+  /** When the saves were last replaced from the cloud, if that can still be undone. */
+  undoAt?: number;
+  /** This PC's name, as it is written into the cloud copy. */
+  pc: string;
+}
+
+/** One game's saves found in the cloud folder, whether or not it is in this PC's library. */
+export interface CloudSaveEntry {
+  key: string;
+  title: string;
+  at: number;
+  pc: string;
+  savePath: string;
+  /** The game in this library it belongs to, when one matches. */
+  gameId?: string;
+}
+
 export interface LumenApi {
   platform: string;
   getLibrary(): Promise<LibraryState>;
@@ -495,6 +568,26 @@ export interface LumenApi {
   onVoice(cb: (said: string) => void): () => void;
   onVoiceState(cb: (s: VoiceState) => void): () => void;
   quit(): Promise<void>;
+  /** The Google Drive, OneDrive and Dropbox folders on this PC. */
+  cloudFolders(): Promise<CloudFolder[]>;
+  pickFolder(): Promise<string | undefined>;
+  /** Save folders on this PC that look like this game's, best first, written with markers. */
+  saveGuess(id: string): Promise<string[]>;
+  saveStatus(id: string): Promise<SaveStatus>;
+  /** Copies this PC's saves into the cloud folder. */
+  saveBackup(id: string): Promise<{ ok: boolean; error?: string; status?: SaveStatus }>;
+  /** Puts the cloud copy in place of this PC's saves, keeping the old ones aside for undo. */
+  saveRestore(id: string): Promise<{ ok: boolean; error?: string; status?: SaveStatus }>;
+  /** Puts back the saves a restore replaced. */
+  saveUndo(id: string): Promise<{ ok: boolean; error?: string; status?: SaveStatus }>;
+  /** Every game with saves in the cloud. */
+  cloudSaves(): Promise<CloudSaveEntry[]>;
+  driveAccount(): Promise<DriveAccount>;
+  /** Opens Google's sign-in in the web browser and waits for it. */
+  driveSignIn(): Promise<{ ok: boolean; error?: string; account?: DriveAccount }>;
+  driveSignOut(): Promise<DriveAccount>;
+  /** Fires after a game closes and its saves were carried up, or failed to be. */
+  onSavesBackedUp(cb: (r: { id: string; ok: boolean; error?: string }) => void): () => void;
   updateState(): Promise<UpdateState>;
   checkForUpdate(): Promise<UpdateState>;
   downloadUpdate(): Promise<UpdateState>;

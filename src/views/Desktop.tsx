@@ -16,6 +16,7 @@ import { playSound } from '../lib/sound';
 import type { DesktopLayout, Game, SortKey, SourceId } from '../../shared/types';
 import { Cover, FallbackArt, SourceBadge, heroOf } from '../components/Cover';
 import { Icon, Logo } from '../components/Icon';
+import { SavesPanel } from '../components/CloudSaves';
 import { Drives, driveCounts } from '../components/Drives';
 import { Modal, Segmented } from '../components/ui';
 import { api } from '../lib/api';
@@ -692,6 +693,7 @@ function GamePage({ g, onClose, onEdit }: { g: Game; onClose(): void; onEdit(): 
           </div>
           <textarea className="notes" placeholder={t('Notes: where you left off, mods, controls…')} defaultValue={g.overrides.notes ?? ''} onBlur={(e) => e.target.value !== (g.overrides.notes ?? '') && update(g.id, { notes: e.target.value })} />
           <About g={g} />
+          {(g.installed || g.source === 'manual') && <SavesPanel g={g} />}
           {g.installDir && <div className="path muted">Installed at {g.installDir}</div>}
         </div>
       </div>
