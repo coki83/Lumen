@@ -566,6 +566,18 @@ export function restoreSaves(id: string): Promise<Result> {
       await fs.rm(fetched, { recursive: true, force: true });
       await fs.mkdir(fetched, { recursive: true });
       await t.pull(key, fetched);
+      // A sync app can bring the manifest down before the files, and Google Drive for desktop
+      // streams files as placeholders that may come through empty when it cannot fetch them.
+      // The copy must match what the manifest says was written, or this PC's saves are left alone.
+      const got = await measure(fetched);
+      if (got.files < man.files || got.bytes < man.bytes) {
+        return {
+          ok: false,
+          error: t === driveTarget
+            ? 'The copy in Google Drive came down incomplete. Nothing was changed; try again in a moment.'
+            : `The copy in the cloud folder is not all on this PC yet (${got.files} of ${man.files} files, ${Math.round(got.bytes / 1024)} of ${Math.round(man.bytes / 1024)} KB). Nothing was changed. Let the sync app finish, or mark the Lumen saves folder Available offline, then try again.`
+        };
+      }
       const undo = undoDir(id);
       await fs.rm(undo, { recursive: true, force: true });
       if (await isDir(local)) {

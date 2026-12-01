@@ -249,6 +249,7 @@ export function CloudSavesTab() {
         <>
           <h4>Synced folder</h4>
           <p className="hint">A folder that Google Drive for desktop, OneDrive or Dropbox keeps in step. Lumen copies the saves into it and that app uploads them. Pick the same one on every PC.</p>
+          <p className="hint warn">On every PC, right-click the Lumen saves folder in File Explorer and choose Available offline (Google Drive: Offline access, Available offline; OneDrive: Always keep on this device). Otherwise the files can be only placeholders until opened. Lumen checks a copy is complete before restoring and changes nothing if it is not.</p>
           <div className="chips">
             {(folders ?? []).map((f) => (
               <button key={f.path} className={`chip ${s.cloudSaveFolder === f.path ? 'on' : ''}`} onClick={() => saveSettings({ cloudSaveFolder: f.path })}>{f.label} · {f.path}</button>
