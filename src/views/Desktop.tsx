@@ -20,7 +20,7 @@ import { Drives, driveCounts } from '../components/Drives';
 import { Modal, Segmented } from '../components/ui';
 import { api } from '../lib/api';
 import { artOf, lastPlayedOf, minutesOf, mostPlayed, matches, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer } from '../lib/library';
-import { SOURCES, SOURCE_ORDER, isEmulation } from '../lib/sources';
+import { SOURCES, SOURCE_ORDER, isEmulation, sourceInfo } from '../lib/sources';
 import { downloadLabel, downloadWaiting, useLumen } from '../lib/store';
 import { AddGame } from './AddGame';
 import { GameEditor } from './GameEditor';
@@ -194,7 +194,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
 
   const title =
     view.kind === 'home' ? t('Home') : view.kind === 'all' ? t('All games') : view.kind === 'favorites' ? t('Favorites') : view.kind === 'recent' ? t('Recently played') : view.kind === 'new' ? t('New to the library') : view.kind === 'single' ? t('Single player') : view.kind === 'emulation' ? t('Emulation')
-      : view.kind === 'hidden' ? 'Hidden' : view.kind === 'source' ? SOURCES[view.id].name : view.kind === 'deals' ? 'Trending & deals' : view.kind === 'lookup' ? 'Game lookup'
+      : view.kind === 'hidden' ? 'Hidden' : view.kind === 'source' ? sourceInfo(view.id).name : view.kind === 'deals' ? 'Trending & deals' : view.kind === 'lookup' ? 'Game lookup'
       : view.kind === 'web' ? (WEB_TABS.find((t) => t.id === view.id)?.label ?? 'Browser') : view.name;
   const explore = view.kind === 'deals' || view.kind === 'web' || view.kind === 'lookup';
 
@@ -264,7 +264,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
             <div key={g.id} data-id={g.id} className={`list-row ${g.installed ? '' : 'missing'}`} onClick={() => setSelected(g.id)} onDoubleClick={() => launch(g)} onContextMenu={cardProps(g).onContextMenu}>
               <span className="thumb">{artOf(g).icon || artOf(g).cover ? <img src={artOf(g).icon || artOf(g).cover} alt="" /> : <FallbackArt g={g} />}</span>
               <span className="t">{titleOf(g)} {g.overrides.favorite && <span className="star">★</span>}</span>
-              <span><SourceBadge source={g.source} /> {SOURCES[g.source].name}</span>
+              <span><SourceBadge source={g.source} /> {sourceInfo(g.source).name}</span>
               <span className="muted">{timeAgo(lastPlayedOf(g))}</span>
               <span className="muted">{playtime(minutesOf(g))}</span>
               <span><button className={`btn small ${g.installed ? 'primary' : ''}`} onClick={(e) => { e.stopPropagation(); launch(g); }}>{g.installed ? <><Icon name="play" size={14} fill /> Play</> : 'Install'}</button></span>
@@ -332,7 +332,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
               <span className="eyebrow">{recent[0] ? t('Jump back in') : t('From your library')}</span>
               {artOf(spotlight).logo ? <img className="spot-logo" src={artOf(spotlight).logo} alt={titleOf(spotlight)} onError={(e) => (e.currentTarget.style.display = 'none')} /> : <h2>{titleOf(spotlight)}</h2>}
               <div className="spot-meta">
-                <SourceBadge source={spotlight.source} /> {SOURCES[spotlight.source].name} · {t('Last played')} {timeAgo(lastPlayedOf(spotlight)).toLowerCase()}
+                <SourceBadge source={spotlight.source} /> {sourceInfo(spotlight.source).name} · {t('Last played')} {timeAgo(lastPlayedOf(spotlight)).toLowerCase()}
               </div>
               <button className="btn primary big" onClick={(e) => { e.stopPropagation(); launch(spotlight); }}>
                 {spotlight.installed ? <><Icon name="play" fill /> {t('Play')}</> : t('Install')}
@@ -368,7 +368,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
           <div key={c.name}>{Shelf({ name: c.name, games: c.games, v: { kind: 'category', name: c.name } })}</div>
         ))}
         {shelves.sources.map((s) => (
-          <div key={s.id}>{Shelf({ name: SOURCES[s.id].name, games: s.games, v: { kind: 'source', id: s.id } })}</div>
+          <div key={s.id}>{Shelf({ name: sourceInfo(s.id).name, games: s.games, v: { kind: 'source', id: s.id } })}</div>
         ))}
       </>
     );
@@ -421,9 +421,9 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
           {!navHidden.includes('sec:launchers') && <>
           <div className="nav-sec">{t('Launchers')}</div>
           {SOURCE_ORDER.filter((s) => counts[s]).map((s) => (
-            <button key={s} className={`nav-item ${sameView(view, { kind: 'source', id: s }) ? 'on' : ''}`} onClick={() => nav({ kind: 'source', id: s })} title={SOURCES[s].name}>
+            <button key={s} className={`nav-item ${sameView(view, { kind: 'source', id: s }) ? 'on' : ''}`} onClick={() => nav({ kind: 'source', id: s })} title={sourceInfo(s).name}>
               <SourceBadge source={s} />
-              <span className="nav-label">{SOURCES[s].name}</span>
+              <span className="nav-label">{sourceInfo(s).name}</span>
               <span className="count">{counts[s]}</span>
             </button>
           ))}
@@ -559,7 +559,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
             <button className="btn danger" onClick={() => { const g = removingGame; setRemoving(null); uninstall(g); }}>{t('Uninstall')}</button>
           </>
         }>
-          <p>This removes the game's files from your PC. {SOURCES[removingGame.source].name} does the removing and may ask you to confirm again. You keep the game in your account, so you can install it later from here.</p>
+          <p>This removes the game's files from your PC. {sourceInfo(removingGame.source).name} does the removing and may ask you to confirm again. You keep the game in your account, so you can install it later from here.</p>
           {removingGame.installDir && <p className="hint">{removingGame.installDir}</p>}
         </Modal>
       )}
@@ -652,10 +652,10 @@ function GamePage({ g, onClose, onEdit }: { g: Game; onClose(): void; onEdit(): 
           {g.installed ? (
             <button className="btn primary big" onClick={() => launch(g)}><Icon name="play" fill /> Play</button>
           ) : (
-            <button className="btn big" onClick={() => launch(g)} disabled={!g.install}>{g.install ? `Install with ${SOURCES[g.source].name}` : 'Not found on this PC'}</button>
+            <button className="btn big" onClick={() => launch(g)} disabled={!g.install}>{g.install ? `Install with ${sourceInfo(g.source).name}` : 'Not found on this PC'}</button>
           )}
           <div className="gp-stats">
-            <div><span>{t('Launcher')}</span><b><SourceBadge source={g.source} /> {SOURCES[g.source].name}</b></div>
+            <div><span>{t('Launcher')}</span><b><SourceBadge source={g.source} /> {sourceInfo(g.source).name}</b></div>
             <div><span>{t('Last played')}</span><b>{timeAgo(lastPlayedOf(g))}</b></div>
             <div><span>{t('Sessions')}</span><b>{g.overrides.playCount ?? 0}</b></div>
             <div><span>{t('Play time')}</span><b>{playtime(minutesOf(g))}</b></div>
@@ -675,7 +675,7 @@ function GamePage({ g, onClose, onEdit }: { g: Game; onClose(): void; onEdit(): 
               <button className="btn danger" onClick={() => { setConfirmRemove(false); uninstall(g); }}>{t('Uninstall')}</button>
             </>
           }>
-            <p>This removes the game's files from your PC. {SOURCES[g.source].name} does the removing and may ask you to confirm again. You keep the game in your account, so you can install it later from here.</p>
+            <p>This removes the game's files from your PC. {sourceInfo(g.source).name} does the removing and may ask you to confirm again. You keep the game in your account, so you can install it later from here.</p>
             {g.installDir && <p className="hint">{g.installDir}</p>}
           </Modal>
         )}

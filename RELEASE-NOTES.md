@@ -36,6 +36,7 @@ You will see that blue box the first time. It appears because this build is not 
 - **The on-screen keyboard works in the desktop window too**, on the controller's Y button, so a pad can search without a keyboard on the desk.
 - **No temperature readings and no background polling.** The CPU, graphics card, motherboard and drive temperatures are gone, with the code that read them. What Lumen still checks, such as drive space, the weather and a controller's charge, it checks only while you are looking at it.
 - A shorter README, with everything that was in it kept in MANUAL.md.
+- Fixed: one game from a launcher this copy of Lumen did not know about, which can happen after going back to an older version, blanked the screen with "Something went wrong on this screen". It now shows as a plain grey tile and nothing else is affected.
 - Fixed: the line between rows did not move in Big Screen unless you had scrolled down to a row below the first one. Every line breathes now, each offset from the one above.
 - Fixed: the Big Screen intro and the GG outro did not animate on a PC with Windows' animation effects turned off. Lumen's own Reduce motion switch decides now.
 - Fixed: starting Lumen again while it was closing could show "A JavaScript error occurred in the main process".

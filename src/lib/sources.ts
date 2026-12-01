@@ -14,6 +14,20 @@ export const SOURCES: Record<SourceId, { name: string; short: string; color: str
   manual: { name: 'Added by you', short: 'ME', color: '#c9b38a' }
 };
 
+/**
+ * The look-up every screen uses, and the reason it is a function rather than the record itself: a
+ * library written by a newer Lumen can hold a game from a launcher this build has never heard of,
+ * and `SOURCES[that].name` would throw and take the whole screen down with it. One unknown game is
+ * not worth a blank window, so an unknown source gets a plain grey badge and its own id as a name.
+ */
+const UNKNOWN = { name: 'Other', short: '?', color: '#8a8a94' };
+export function sourceInfo(id: SourceId | string): { name: string; short: string; color: string } {
+  const known = SOURCES[id as SourceId];
+  if (known) return known;
+  // Something like "recomp" reads better capitalised than as "Other" while it is still unknown.
+  return { ...UNKNOWN, name: id ? id.charAt(0).toUpperCase() + id.slice(1) : UNKNOWN.name };
+}
+
 /** The launchers whose games belong on the Emulation tab: ports, recomps and fan projects. */
 export const EMULATION_SOURCES: SourceId[] = ['quiver', 'recomp'];
 export const isEmulation = (source: SourceId): boolean => EMULATION_SOURCES.includes(source);

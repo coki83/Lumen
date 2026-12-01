@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { Icon } from './Icon';
 import type { CardStyle, Game } from '../../shared/types';
 import { artOf, hueFor, titleOf } from '../lib/library';
-import { SOURCES } from '../lib/sources';
+import { SOURCES, sourceInfo } from '../lib/sources';
 import { t } from '../lib/i18n';
 import { downloadLabel, downloadShort, downloadWaiting, useDownloadFor, useLumen } from '../lib/store';
 
@@ -45,7 +45,7 @@ export function discArtOf(g: Game, front?: string, preferCover = false): string 
 }
 
 export function SourceBadge({ source }: { source: Game['source'] }) {
-  const s = SOURCES[source];
+  const s = sourceInfo(source);
   const { icons } = useLumen();
   const icon = icons[source];
   if (icon) return <img className="badge-icon" src={icon} alt={s.name} title={s.name} draggable={false} />;

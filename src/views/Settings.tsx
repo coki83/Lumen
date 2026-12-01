@@ -17,7 +17,7 @@ import { Modal, Segmented, Slider, Toggle } from '../components/ui';
 import { VOICE_COMMANDS } from '../../shared/voice';
 import { api, isDesktop } from '../lib/api';
 import { LANGS, coverage, t as tx } from '../lib/i18n';
-import { SOURCES, SOURCE_ORDER } from '../lib/sources';
+import { SOURCES, SOURCE_ORDER, sourceInfo } from '../lib/sources';
 import { BIG_TABS, NAV_ITEMS, NAV_SECTIONS, ordered } from '../lib/nav';
 import { refreshWeather, useWeather, weatherIcon } from '../lib/weather';
 import { useLumen } from '../lib/store';
@@ -229,7 +229,7 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
                   return (
                     <div key={id} className="source-row">
                       <SourceBadge source={id} />
-                      <span className="src-name">{SOURCES[id].name}
+                      <span className="src-name">{sourceInfo(id).name}
                         <span className="hint">{s.enabledSources[id] === false ? 'Off' : r ? (r.error ? `Error: ${r.error}` : `${r.found} installed${r.owned !== undefined ? `, ${r.owned} owned` : ''}${r.ownedError ? ` (owned list: ${r.ownedError})` : ''}`) : 'Not scanned yet'}</span>
                       </span>
                       {(id === 'steam' || id === 'epic' || id === 'quiver' || id === 'recomp') && (
@@ -628,7 +628,7 @@ function useAccounts() {
     const r = await api.signIn(id);
     setBusy(null);
     setList(r.accounts);
-    notify(r.ok ? `Signed in to ${SOURCES[id].name}. Loading your games…` : r.error === 'Sign-in window closed' ? 'Sign-in cancelled' : `Sign-in failed: ${r.error}`);
+    notify(r.ok ? `Signed in to ${sourceInfo(id).name}. Loading your games…` : r.error === 'Sign-in window closed' ? 'Sign-in cancelled' : `Sign-in failed: ${r.error}`);
   };
   const signOut = async (id: AccountId) => setList(await api.signOut(id));
   return { list, busy, signIn, signOut, scan, scanning };
@@ -655,7 +655,7 @@ function AccountsTab({ acc }: { acc: Accounts }) {
         {ACCOUNT_ORDER.map((id) => acc.list?.find((x) => x.id === id)).filter((a): a is AccountInfo => !!a).map((a) => (
           <div key={a.id} className="account">
             <SourceBadge source={a.id} />
-            <span className="src-name">{SOURCES[a.id].name}
+            <span className="src-name">{sourceInfo(a.id).name}
               <span className="hint">{a.signedIn ? <>{a.error ? <span className="error">{a.error}</span> : <span className="ok">Signed in{a.name ? ` as ${a.name}` : ''}</span>}{a.games !== undefined && ` · ${a.games} games`}</> : ACCOUNT_NOTE[a.id] ?? 'Not signed in'}</span>
             </span>
             <AccountButton id={a.id} acc={acc} />

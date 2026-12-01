@@ -10,7 +10,7 @@ import { Battery } from '../components/Battery';
 import { usePad, usePadInfo, type PadAction } from '../lib/gamepad';
 import { BIG_TABS } from '../lib/nav';
 import { artOf, lastPlayedOf, minutesOf, mostPlayed, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer } from '../lib/library';
-import { SOURCES, SOURCE_ORDER, isEmulation } from '../lib/sources';
+import { SOURCES, SOURCE_ORDER, isEmulation, sourceInfo } from '../lib/sources';
 import { downloadLabel, downloadShort, downloadWaiting, useLumen } from '../lib/store';
 import { THEMES } from '../lib/themes';
 import { PowerMenu } from '../components/PowerMenu';
@@ -202,7 +202,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
       if (id === 'all') out.push({ id, name: t('All games'), games: sortGames(visible, 'playtime') });
       if (id === 'added') out.push({ id, name: t('Recently added'), games: sortGames(visible, 'added').slice(0, 20) });
       if (id === 'collections') for (const c of library.categories) out.push({ id: `c:${c}`, name: c, games: sortGames(visible.filter((g) => g.overrides.categories?.includes(c)), 'title') });
-      if (id === 'sources') for (const s of SOURCE_ORDER) out.push({ id: `s:${s}`, name: SOURCES[s].name, games: sortGames(visible.filter((g) => g.source === s), 'title') });
+      if (id === 'sources') for (const s of SOURCE_ORDER) out.push({ id: `s:${s}`, name: sourceInfo(s).name, games: sortGames(visible.filter((g) => g.source === s), 'title') });
     }
     const filled = out.filter((r) => r.games.length);
     // The mood's picks sit right under the first row. Moods that read from Steam have no picks of
@@ -520,7 +520,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
           {fa.logo ? <img className="bs-logo" src={fa.logo} alt={titleOf(focused)} onError={(e) => (e.currentTarget.style.display = 'none')} /> : <h1>{titleOf(focused)}</h1>}
           {fa.logo && <h2 className="bs-sub">{titleOf(focused)}</h2>}
           <div className="bs-meta">
-            <SourceBadge source={focused.source} /> {SOURCES[focused.source].name}
+            <SourceBadge source={focused.source} /> {sourceInfo(focused.source).name}
             <span>·</span> {t('Last played')} {timeAgo(lastPlayedOf(focused)).toLowerCase()}
             {minutesOf(focused) > 0 && <><span>·</span> {playtime(minutesOf(focused))} played</>}
             {focused.controller && <><span>·</span><span className={`bs-pad ${focused.controller}`}><Icon name="gamepad" size={18} /> {t(PAD_LABEL[focused.controller])}</span></>}
@@ -643,7 +643,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
             <div className="bs-detail-info">
               {artOf(detailGame).logo ? <img className="bs-logo" src={artOf(detailGame).logo} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} /> : null}
               <h1>{titleOf(detailGame)}</h1>
-              <div className="bs-meta"><SourceBadge source={detailGame.source} /> {SOURCES[detailGame.source].name}{detailGame.controller && <><span>·</span><span className={`bs-pad ${detailGame.controller}`}><Icon name="gamepad" size={18} /> {t(PAD_LABEL[detailGame.controller])}</span></>}{!detailGame.installed && <><span>·</span> {t('Not installed')}</>}</div>
+              <div className="bs-meta"><SourceBadge source={detailGame.source} /> {sourceInfo(detailGame.source).name}{detailGame.controller && <><span>·</span><span className={`bs-pad ${detailGame.controller}`}><Icon name="gamepad" size={18} /> {t(PAD_LABEL[detailGame.controller])}</span></>}{!detailGame.installed && <><span>·</span> {t('Not installed')}</>}</div>
               <div className="bs-stats">
                 <div><span>{t('Last played')}</span><b>{timeAgo(lastPlayedOf(detailGame))}</b></div>
                 <div><span>{t('Sessions')}</span><b>{detailGame.overrides.playCount ?? 0}</b></div>
@@ -651,7 +651,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
               </div>
               <DetailInfo id={detailGame.id} />
               {detailGame.overrides.notes && <p className="bs-notes">{detailGame.overrides.notes}</p>}
-              {confirmRemove && <p className="bs-warn">This takes the game's files off your PC. {SOURCES[detailGame.source].name} does the removing and may ask again. The game stays in your account.</p>}
+              {confirmRemove && <p className="bs-warn">This takes the game's files off your PC. {sourceInfo(detailGame.source).name} does the removing and may ask again. The game stays in your account.</p>}
               <div className="bs-actions">
                 {detailActions.map((act, i) => (
                   <button key={act.label} className={`bs-btn ${act.kind ?? ''} ${detailBtn === i ? 'focused' : ''}`} onClick={act.run}>
