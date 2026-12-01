@@ -87,7 +87,7 @@ export interface Game extends ScannedGame {
 export type DesktopLayout = 'grid' | 'list' | 'shelves';
 export type SortKey = 'title' | 'recent' | 'added' | 'playtime' | 'source';
 
-export type CardStyle = 'classic' | 'dvd' | 'flat' | 'frame' | 'glass' | 'neon' | 'rgb' | 'shelf' | 'sticker';
+export type CardStyle = 'classic' | 'depth' | 'dvd' | 'flat' | 'frame' | 'glass' | 'neon' | 'rgb' | 'shelf' | 'sticker';
 /** The look of the vibes card on Home. 'hidden' leaves it out of both views. */
 /** Where Lumen is in the business of replacing itself with a newer version. */
 export interface UpdateState {

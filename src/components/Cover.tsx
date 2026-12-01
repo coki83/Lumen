@@ -1,4 +1,4 @@
-import { memo, useEffect, useState, useMemo } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { Icon } from './Icon';
 import type { CardStyle, Game } from '../../shared/types';
 import { artOf, hueFor, titleOf } from '../lib/library';
@@ -84,6 +84,39 @@ export function Disc({ art }: { art?: string }) {
  * One game tile. It is memoised, so a library of a thousand games is not re-rendered because one
  * of them was picked: the views that draw many tiles hand it the same handler objects each time.
  */
+/**
+ * Turns a Depth tile towards the pointer, and says where the light is. The two angles and the two
+ * light coordinates are written straight onto the element as custom properties rather than kept in
+ * React state: a tilt that re-rendered the tile on every mouse move would make a shelf of a hundred
+ * covers crawl. The CSS does the rest, and does the easing.
+ */
+function useTilt(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const move = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!on) return;
+    const el = ref.current;
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    // -0.5 to 0.5 from the middle of the tile, either way.
+    const x = (e.clientX - box.left) / box.width - 0.5;
+    const y = (e.clientY - box.top) / box.height - 0.5;
+    // Ten degrees is as far as this can go before the picture starts to look bent.
+    el.style.setProperty('--tx', (x * 20).toFixed(2));
+    el.style.setProperty('--ty', (y * 20).toFixed(2));
+    el.style.setProperty('--mx', `${((x + 0.5) * 100).toFixed(1)}%`);
+    el.style.setProperty('--my', `${((y + 0.5) * 100).toFixed(1)}%`);
+  }, [on]);
+  // Letting go returns it to square, and hands the idle swing back its two numbers.
+  const leave = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    for (const k of ['--tx', '--ty', '--mx', '--my']) el.style.removeProperty(k);
+  }, []);
+  useEffect(() => { if (!on) leave(); }, [on, leave]);
+  return on ? { ref, onPointerMove: move, onPointerLeave: leave } : { ref };
+}
+
 export const Cover = memo(function Cover({ g, showTitle, showBadge, focused, style, onClick, onDoubleClick, onContextMenu }: {
   g: Game; showTitle?: boolean; showBadge?: boolean; focused?: boolean;
   /** Overrides the saved tile style, so a settings preview can show one without changing it. */
@@ -105,8 +138,10 @@ export const Cover = memo(function Cover({ g, showTitle, showBadge, focused, sty
   useEffect(() => { setIdx(0); setLoaded(false); }, [chain.join('|')]);
   const src = chain[idx];
   const cardStyle = style ?? settings?.cardStyle ?? 'classic';
+  const tilt = useTilt(cardStyle === 'depth');
   return (
     <div
+      {...tilt}
       className={`card cs-${cardStyle} ${focused ? 'focused' : ''} ${g.installed ? '' : g.owned ? 'uninstalled' : 'missing'}`}
       onClick={onClick}
       onDoubleClick={onDoubleClick}

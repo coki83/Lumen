@@ -1533,3 +1533,84 @@ html[data-ui="minimal"] .side-update { border-color: transparent; background: va
 .vk-float .vk-key { width: clamp(40px, 3.6vw, 62px); height: clamp(38px, 4.4vh, 58px); font-size: 1.2rem; }
 .vk-float .vk-key.wide { width: clamp(92px, 9vw, 150px); font-size: .95rem; }
 html[data-motion="reduce"] .vk-float .vk-key.on { transform: none; }
+
+/* ---------------------------------------------------------------------------
+   Depth: the artwork as a card held in the hand.
+   
+   The tile turns to face the pointer, and what is printed on it drifts against
+   its own frame as it turns, which is what sells the depth: a flat picture that
+   merely rotates still reads as a flat picture. On a controller there is no
+   pointer, so the tile the player is on swings by itself instead.
+   
+   The angles live in custom properties rather than in the transform, so the
+   pointer can set them inline on the tile while a keyframe animates the same two
+   numbers when nobody is pointing at anything. @property is what makes the
+   second half work: without a declared type the browser cannot interpolate them.
+   --------------------------------------------------------------------------- */
+@property --tx { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --ty { syntax: '<number>'; inherits: true; initial-value: 0; }
+/* Where the light is, as a percentage across the tile. Follows the pointer. */
+@property --mx { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+@property --my { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+
+.card.cs-depth { perspective: 1000px; }
+/* The hover selector is repeated because the tiles inside the vibes card carry a lift of their own
+   (.vibe-game .card:hover .art), which would otherwise flatten the turn in that one place. */
+.card.cs-depth .art,
+.card.cs-depth:hover .art {
+  transform: rotateY(calc(var(--tx) * 1deg)) rotateX(calc(var(--ty) * -1deg));
+  /* The shadow falls away from the lit edge, so the tile looks lifted on one side. */
+  box-shadow:
+    calc(var(--tx) * -0.7px) calc(14px + var(--ty) * 0.7px) 30px rgba(0,0,0,.5),
+    inset 0 0 0 1px rgba(255,255,255,.07);
+  transition: transform .14s var(--ease), box-shadow .14s var(--ease);
+}
+/* The print sits behind the glass, so it slides the other way as the tile turns.
+   It is scaled up first, or the slide would show the panel at the edges. */
+.card.cs-depth .art > img:not(.badge-icon):not(.wide-logo),
+.card.cs-depth .art > .fallback {
+  transform: scale(1.09) translate(calc(var(--tx) * -0.32%), calc(var(--ty) * 0.32%));
+  transition: transform .14s var(--ease);
+}
+/* A highlight where the light is, and a rim on the edge turned towards it. */
+.card.cs-depth .art::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  background:
+    radial-gradient(60% 55% at var(--mx) var(--my), rgba(255,255,255,.26), transparent 70%),
+    linear-gradient(calc(90deg + var(--tx) * 1deg), rgba(255,255,255,.14), transparent 38%);
+  opacity: 0; transition: opacity .18s var(--ease);
+  animation: none !important; /* the shine effect uses this layer too; here it is the light */
+}
+.card.cs-depth:hover .art::after, .card.cs-depth.focused .art::after { opacity: 1; }
+/* The badges and tags ride on the glass, above the print and below the light. */
+.card.cs-depth .badge, .card.cs-depth .fav-dot, .card.cs-depth .missing-tag, .card.cs-depth .pad-badge { z-index: 4; }
+
+.card.cs-depth:hover .art { box-shadow: calc(var(--tx) * -0.7px) calc(18px + var(--ty) * 0.7px) 40px rgba(0,0,0,.6), 0 0 0 2px var(--accent); }
+.card.cs-depth.focused .art { box-shadow: 0 0 0 3px var(--accent), 0 0 44px var(--glow), calc(var(--tx) * -0.8px) calc(24px + var(--ty) * 0.8px) 50px rgba(0,0,0,.6); }
+
+/* The tile the player is on is also scaled up, by rules that name the Big Screen and the wide shape
+   and so carry more weight than the plain one above. The turn has to be written again here, with
+   the scale, or the selected tile would be the one tile that does not turn. */
+html .card.cs-depth.focused .art,
+html .card.cs-depth.focused:hover .art,
+html .bs .card.cs-depth.focused .art,
+html .bs .card.cs-depth.focused:hover .art {
+  transform: scale(var(--fs, 1.06)) rotateY(calc(var(--tx) * 1deg)) rotateX(calc(var(--ty) * -1deg));
+}
+
+/* No pointer, so the tile the player is on turns by itself. It stops the moment
+   a pointer takes over, or the two would fight over the same two numbers. */
+.card.cs-depth.focused .art { animation: depth-swing calc(6s * var(--aspd, 1)) ease-in-out infinite; }
+.card.cs-depth:hover .art { animation: none; }
+@keyframes depth-swing {
+  0%, 100% { --tx: -9; --ty: 3; --mx: 76%; --my: 30%; }
+  50%      { --tx: 9;  --ty: -3; --mx: 24%; --my: 64%; }
+}
+
+/* Asked for less movement: the depth stays, the turning goes. A tile lit from
+   one side and printed behind glass still reads as an object. */
+html[data-motion="reduce"] .card.cs-depth .art,
+html[data-motion="reduce"] .card.cs-depth .art > img:not(.badge-icon) { animation: none !important; --tx: -5; --ty: 2; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .card.cs-depth .art { animation: none !important; --tx: -5; --ty: 2; }
+}

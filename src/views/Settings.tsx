@@ -974,6 +974,7 @@ const CARD_HINT: Record<string, string> = { full: 'Pop, light sweep, drifting ar
 
 const CARD_STYLES = [
   { id: 'classic', name: 'Classic', hint: 'Soft shadow, gentle lift' },
+  { id: 'depth', name: '3D', hint: 'The tile turns to face your pointer, and the artwork drifts behind the glass as it turns. On a controller the game you are on turns by itself.' },
   { id: 'dvd', name: 'DVD case', hint: 'The cover in a keep case. The disc slides out and turns while selected.' },
   { id: 'flat', name: 'Flat', hint: 'A quiet outline, nothing moves' },
   { id: 'frame', name: 'Framed', hint: 'The artwork sits in a mat' },
