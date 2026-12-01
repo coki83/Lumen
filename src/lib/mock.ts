@@ -1,6 +1,6 @@
 import { DEFAULT_KEYS, DEFAULT_PAD, DEFAULT_SHORTCUTS } from '../../shared/bindings';
 // Browser-only stand-in for the Electron bridge, so the UI can be developed and previewed with `npm run dev:web`.
-import type { Download, AccountInfo, Game, LibraryState, LumenApi, Settings, SourceId, UpdateState } from '../../shared/types';
+import type { Download, SaveStatus, AccountInfo, Game, LibraryState, LumenApi, Settings, SourceId, UpdateState } from '../../shared/types';
 
 const DEFAULTS: Settings = {
   theme: 'ember', accent: '', background: 'hero',
@@ -99,6 +99,33 @@ export function createMockApi(): LumenApi {
   const listeners = new Set<(s: LibraryState) => void>();
   const emit = () => listeners.forEach((l) => l(structuredClone(state)));
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  // ?saves=newer pretends another PC made a newer copy, so the ask before playing can be seen.
+  const newerSaves = typeof location !== 'undefined' && new URLSearchParams(location.search).get('saves') === 'newer';
+  let mockDrive = newerSaves;
+  if (newerSaves) {
+    settings = { ...settings, cloudSaveTarget: 'gdrive', googleClientId: 'demo.apps.googleusercontent.com' };
+    if (state.games[0]) state.games[0].overrides.savePath = '%APPDATA%\\Hollow Orbit\\Saves';
+  }
+  const mockSaves: Record<string, { cloud?: any; restored?: number }> = {};
+  const mockSave = async (id: string): Promise<SaveStatus> => {
+    const g = state.games.find((x) => x.id === id);
+    const m = mockSaves[id] ?? {};
+    const cloud = m.cloud ?? (newerSaves ? { at: Date.now() - 40 * 60e3, pc: 'LIVING-ROOM', files: 12, bytes: 2_400_000, savePath: '%APPDATA%\\Hollow Orbit\\Saves' } : undefined);
+    const where = settings.cloudSaveTarget === 'folder' ? settings.cloudSaveFolder : settings.cloudSaveTarget === 'gdrive' ? 'Google Drive' : undefined;
+    const has = !!g?.overrides.savePath;
+    return {
+      pc: 'GAMING-PC',
+      local: has ? g!.overrides.savePath!.replace('%APPDATA%', 'C:\\Users\\Player\\AppData\\Roaming') : undefined,
+      localExists: has,
+      localAt: has ? Date.now() - 2 * 86400e3 : undefined,
+      localFiles: has ? 11 : undefined,
+      localBytes: has ? 2_100_000 : undefined,
+      cloud: where ? cloud : undefined,
+      where,
+      newerInCloud: !!where && !!cloud && cloud.pc !== 'GAMING-PC' && !m.restored,
+      undoAt: m.restored
+    };
+  };
   return {
     platform: 'web',
     getLibrary: async () => structuredClone(state),
@@ -279,6 +306,35 @@ export function createMockApi(): LumenApi {
       const percent = Math.max(0, Math.min(100, Number(q) || 0));
       return [{ name: 'Xbox Wireless Controller', percent }];
     },
+    // Cloud saves, kept in memory so the panels can be looked at in a browser.
+    cloudFolders: async () => [
+      { kind: 'gdrive', label: 'Google Drive', path: 'G:\\My Drive' },
+      { kind: 'onedrive', label: 'OneDrive', path: 'C:\\Users\\Player\\OneDrive' }
+    ],
+    pickFolder: async () => 'D:\\Sync',
+    saveGuess: async () => ['%APPDATA%\\Hollow Orbit\\Saves', '%DOCUMENTS%\\My Games\\Hollow Orbit'],
+    saveStatus: async (id) => mockSave(id),
+    saveBackup: async (id) => {
+      const g = mockSaves[id] ?? {};
+      mockSaves[id] = { ...g, cloud: { at: Date.now(), pc: 'GAMING-PC', files: 12, bytes: 2_400_000, savePath: '%APPDATA%\\Hollow Orbit\\Saves' } };
+      return { ok: true, status: await mockSave(id) };
+    },
+    saveRestore: async (id) => {
+      mockSaves[id] = { ...(mockSaves[id] ?? {}), restored: Date.now() };
+      return { ok: true, status: await mockSave(id) };
+    },
+    saveUndo: async (id) => {
+      mockSaves[id] = { ...(mockSaves[id] ?? {}), restored: undefined };
+      return { ok: true, status: await mockSave(id) };
+    },
+    cloudSaves: async () => [
+      { key: 'hollow-orbit', title: 'Hollow Orbit', at: Date.now() - 3 * 3600e3, pc: 'LIVING-ROOM', savePath: '%APPDATA%\\Hollow Orbit\\Saves', gameId: state.games[0]?.id },
+      { key: 'pixel-harbor', title: 'Pixel Harbor', at: Date.now() - 2 * 86400e3, pc: 'LIVING-ROOM', savePath: '%LOCALLOW%\\Harbor\\Pixel Harbor' }
+    ],
+    driveAccount: async () => ({ configured: !!settings.googleClientId, signedIn: mockDrive, email: mockDrive ? 'player@gmail.com' : undefined }),
+    driveSignIn: async () => { mockDrive = true; return { ok: true, account: { configured: true, signedIn: true, email: 'player@gmail.com' } }; },
+    driveSignOut: async () => { mockDrive = false; return { configured: !!settings.googleClientId, signedIn: false }; },
+    onSavesBackedUp: () => () => undefined,
     drives: async () => [
       { letter: 'C:', label: 'Windows', total: 1000 * 1024 ** 3, free: 184 * 1024 ** 3, removable: false },
       { letter: 'D:', label: 'Games', total: 4000 * 1024 ** 3, free: 1260 * 1024 ** 3, removable: false },

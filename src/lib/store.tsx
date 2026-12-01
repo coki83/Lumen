@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Download, Game, GameOverrides, LibraryState, Settings } from '../../shared/types';
+import type { Download, Game, GameOverrides, LibraryState, SaveStatus, Settings } from '../../shared/types';
 import { api } from './api';
 import { t } from './i18n';
 import { stopMusic } from './sound';
@@ -15,7 +15,11 @@ interface Ctx {
   icons: Partial<Record<string, string>>;
   notify(msg: string): void;
   scan(): Promise<void>;
-  launch(g: Game): Promise<void>;
+  /** `skipSaves` plays without asking about a newer save in the cloud, once that was answered. */
+  launch(g: Game, opts?: { skipSaves?: boolean }): Promise<void>;
+  /** A newer save from another PC was found as this game was about to start; the player picks. */
+  cloudAsk: { g: Game; st: SaveStatus } | null;
+  closeCloudAsk(): void;
   /** Starts the game's own uninstaller. The caller asks the player first. */
   uninstall(g: Game): Promise<void>;
   update(id: string, patch: GameOverrides): Promise<void>;
@@ -36,6 +40,7 @@ export function LumenProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState('');
   const [icons, setIcons] = useState<Partial<Record<string, string>>>({});
   const [downloads, setDownloads] = useState<Download[]>([]);
+  const [cloudAsk, setCloudAsk] = useState<{ g: Game; st: SaveStatus } | null>(null);
   // Scan every launcher once when Lumen opens, so a game installed outside Lumen is already
   // there. It runs after the saved library is on screen, so nothing is blocked waiting for it.
   const started = useRef(false);
@@ -54,7 +59,11 @@ export function LumenProvider({ children }: { children: ReactNode }) {
     api.downloads?.().then(takeDownloads).catch(() => undefined);
     const offDl = api.onDownloads?.(takeDownloads);
     const offLib = api.onLibraryChanged(setLibrary);
-    return () => { offDl?.(); offLib(); };
+    // After a game closes, its saves go up on their own. Only a failure needs saying out loud.
+    const offSaves = api.onSavesBackedUp?.((r) => {
+      if (!r.ok) notify(t("Couldn't back up the saves: {error}", { error: r.error ?? '' }));
+    });
+    return () => { offDl?.(); offLib(); offSaves?.(); };
   }, []);
 
   // One row per game, whatever the launchers report. Two rows sharing a game id would share a
@@ -96,7 +105,18 @@ export function LumenProvider({ children }: { children: ReactNode }) {
           setScanning(false);
         }
       },
-      launch: async (g) => {
+      cloudAsk,
+      closeCloudAsk: () => setCloudAsk(null),
+      launch: async (g, opts) => {
+        // Cloud saves: if another PC left a newer save, ask before the game starts, because a
+        // restore after the game has loaded its save is too late. Restoring is never automatic.
+        if (!opts?.skipSaves && g.installed && settings.cloudSaveTarget && g.overrides.savePath) {
+          const st = await Promise.race([api.saveStatus(g.id).catch(() => undefined), new Promise<undefined>((r) => setTimeout(r, 6000))]);
+          if (st?.newerInCloud) {
+            setCloudAsk({ g, st });
+            return;
+          }
+        }
         const r = await api.launch(g.id);
         // The game is taking over the screen: hush Lumen's own music right away, don't wait
         // for the game's window to steal the focus.
@@ -138,7 +158,7 @@ export function LumenProvider({ children }: { children: ReactNode }) {
         setLibrary(await api.getLibrary());
       }
     };
-  }, [library, settings, scanning, toast, icons, downloads, notify]);
+  }, [library, settings, scanning, toast, icons, downloads, notify, cloudAsk]);
 
   if (!value) return <div className="boot" />;
   return <C.Provider value={value}>{children}</C.Provider>;

@@ -71,6 +71,22 @@ const api: LumenApi = {
     return () => ipcRenderer.removeListener('voice:state', h);
   },
   quit: () => ipcRenderer.invoke('app:quit'),
+  cloudFolders: () => ipcRenderer.invoke('saves:folders'),
+  pickFolder: () => ipcRenderer.invoke('dialog:folder'),
+  saveGuess: (id) => ipcRenderer.invoke('saves:guess', id),
+  saveStatus: (id) => ipcRenderer.invoke('saves:status', id),
+  saveBackup: (id) => ipcRenderer.invoke('saves:backup', id),
+  saveRestore: (id) => ipcRenderer.invoke('saves:restore', id),
+  saveUndo: (id) => ipcRenderer.invoke('saves:undo', id),
+  cloudSaves: () => ipcRenderer.invoke('saves:list'),
+  driveAccount: () => ipcRenderer.invoke('drive:account'),
+  driveSignIn: () => ipcRenderer.invoke('drive:signIn'),
+  driveSignOut: () => ipcRenderer.invoke('drive:signOut'),
+  onSavesBackedUp: (cb) => {
+    const h = (_e: unknown, r: { id: string; ok: boolean; error?: string }) => cb(r);
+    ipcRenderer.on('saves:backedUp', h);
+    return () => ipcRenderer.removeListener('saves:backedUp', h);
+  },
   updateState: () => ipcRenderer.invoke('update:state'),
   checkForUpdate: () => ipcRenderer.invoke('update:check'),
   downloadUpdate: () => ipcRenderer.invoke('update:download'),

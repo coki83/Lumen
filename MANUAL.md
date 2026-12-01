@@ -437,6 +437,33 @@ watching for a controller, stops the moment the window is hidden or minimised an
 it comes back, catching up once so what you see is never stale. Left behind a game or in another
 window, Lumen sits still.
 
+## Cloud saves
+
+Carry a game's saves from one PC to another. Turn it on in **Settings → Cloud saves** and pick where the copies go:
+
+- **Google Drive**: Lumen signs in to your Google account itself and uploads the saves. Each game becomes a folder in **Lumen saves** at the top of your My Drive, holding `files.zip` (the saves), `previous.zip` (the copy before) and `lumen-save.json` (which game, which PC, when). Lumen asks only for the `drive.file` permission, so it can see the files it made and nothing else in your Drive.
+- **A synced folder**: any folder that Google Drive for desktop, OneDrive or Dropbox keeps in step. Lumen finds those on its own and copies the saves into `Lumen saves` there; the sync app does the uploading. On every PC, mark that `Lumen saves` folder **Available offline** (Google Drive: right-click → Offline access → Available offline; OneDrive: Always keep on this device), because these apps otherwise keep files as placeholders that are only fetched when opened. Lumen checks that a copy is complete, by file count and size against its manifest, before it restores, and changes nothing if it is not.
+
+On a game's page, the **Cloud saves** box sets where that game keeps its saves. **Find it** looks in Documents\My Games, Saved Games, Documents, AppData (Roaming, Local, LocalLow) and the game's own folder for a folder named like the game; **Choose** picks one by hand. The path is stored with markers such as `%APPDATA%` and `%GAMEDIR%`, so the same setting points at the right place on another PC, even with a different user name or install drive.
+
+- **Backing up** happens on its own each time a game Lumen started closes (switch it off in Settings), or with **Back up now**. An empty save folder never replaces a copy in the cloud.
+- **Restoring is never automatic**, because it replaces the saves on this PC. When another PC has left newer saves, Lumen asks before the game starts: **Restore, then play** or **Play with this PC's saves**. In Big Screen the game's page has **Restore saves** too.
+- What a restore replaced is kept in Lumen's own folder, and **Undo restore** puts it back, until the next restore.
+- On a new PC, add the game, open its page, and press **Restore**: if the game has the same name, Lumen finds its saves and takes the save folder the other PC used. Under another name, **Saves made on another PC under a different name?** links it by hand.
+
+### Setting up Google Drive (once)
+
+Google makes every app that signs in to Drive bring its own key, and Lumen has no server to hold one for you, so you make it yourself in Google Cloud. It takes about five minutes and costs nothing.
+
+1. Open [console.cloud.google.com](https://console.cloud.google.com/) and make a project (any name).
+2. **APIs & Services → Library**: turn on the **Google Drive API**.
+3. **Google Auth Platform** (the OAuth consent screen): choose **External**, fill in an app name and your email.
+4. **Data access**: add the scope `https://www.googleapis.com/auth/drive.file`.
+5. **Audience**: press **Publish app**. With only `drive.file` Google needs no review. Left in Testing, Google signs you out every 7 days; if you keep it in Testing, add your own address under Test users.
+6. **Clients → Create client**, type **Desktop app**. Paste the client ID and secret into Settings → Cloud saves and press **Sign in to Google Drive**. Google's page opens in your web browser; when it says Lumen is signed in, go back to Lumen.
+
+Use the **same client ID and secret on every PC**: `drive.file` shows each client only the files it made itself. The secret stays in Lumen's settings on your PC and is not in the repository; Google treats a desktop app's secret as not truly secret, and you can delete or reset the client in Google Cloud at any time. The sign-in itself is encrypted with Windows' own per-user key.
+
 ## Drive space
 
 Lumen shows how much room is left on every drive Windows can see: a **Drive space** block at the bottom of the desktop sidebar, the same block at the top of the Big Screen menu, and a bigger one in Settings → General. Each drive has its letter, its name, how much is free, a bar for how full it is, and how many of your installed games live on it. The bar turns amber once less than a fifth is free and red under a tenth, so a drive that is filling up is obvious before you start a download.

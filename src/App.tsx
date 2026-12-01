@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAppActive } from './lib/focus';
 import { useIdle } from './lib/idle';
 import { Screensaver } from './components/Screensaver';
+import { RestoreBox } from './components/CloudSaves';
 import { suppressInput } from './lib/gamepad';
 import { comboFromEvent } from '../shared/bindings';
 import { api } from './lib/api';
@@ -47,7 +48,7 @@ function useTheme() {
 }
 
 export function App() {
-  const { toast, settings: s, saveSettings, library, launch } = useLumen();
+  const { toast, settings: s, saveSettings, library, launch, cloudAsk, closeCloudAsk } = useLumen();
   useTheme();
   const [big, setBig] = useState(() => location.hash === '#bigscreen');
   // "On screen" means visible and in front: a game covering Lumen in Big Screen is not hidden,
@@ -143,6 +144,7 @@ export function App() {
   return (
     <>
       {big ? <BigScreen key={code} onExit={exitBig} /> : <Desktop key={code} onBigScreen={enterBig} />}
+      {cloudAsk && <RestoreBox g={cloudAsk.g} st={cloudAsk.st} onClose={closeCloudAsk} playAfter />}
       {toast && <div className="toast">{toast}</div>}
       {s.voice && s.voiceFeedback !== false && (voice.state.listening || echoOn) && (
         <div className={`voice-pill ${echoOn ? 'said' : ''}`}>

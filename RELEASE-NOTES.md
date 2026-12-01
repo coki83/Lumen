@@ -26,6 +26,7 @@ You will see that blue box the first time. It appears because this build is not 
 
 ### New in 0.2.0
 
+- **Cloud saves.** Lumen copies a game's saves to Google Drive, signing in itself, or to a folder that Google Drive, OneDrive or Dropbox syncs, after each session. On another PC it asks before the game starts if newer saves are waiting, and a restore can be undone. Google Drive needs a one-time key from Google Cloud: see Cloud saves in the manual.
 - **RecompLauncher games show up in Lumen.** Everything you installed with it appears on the Emulation tab beside Quiver's games, with its artwork, and Play starts it directly.
 - **Recomps you unpacked yourself are found too**, anywhere on any drive, by the manifest a recomp ships or by the program's own name. It is bounded and it can be switched off in Settings → Library.
 

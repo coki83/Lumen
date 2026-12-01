@@ -23,6 +23,7 @@ import { useCommand } from '../lib/commands';
 import { Achievements, PulseList, useGameInfo } from './Desktop';
 import { t } from '../lib/i18n';
 import { SettingsPanel } from './Settings';
+import { RestoreBox, useSaveStatus } from '../components/CloudSaves';
 
 const ALL_TABS = ['Home', 'Controller', 'New', 'Single', 'Emulation', 'Library', 'Favorites'] as const;
 type Tab = (typeof ALL_TABS)[number];
@@ -70,7 +71,7 @@ function useIdleCursor(idleMs = 2500) {
 }
 
 export function BigScreen({ onExit }: { onExit(): void }) {
-  const { library, settings, downloads, launch, update, uninstall, scan, saveSettings, scanning } = useLumen();
+  const { library, settings, downloads, launch, update, uninstall, scan, saveSettings, scanning, notify, cloudAsk } = useLumen();
   const [tab, setTab] = useState<Tab>('Home');
   const [pos, setPos] = useState({ r: 0, c: 0 });
   const [detail, setDetail] = useState<string | null>(null);
@@ -275,6 +276,15 @@ export function BigScreen({ onExit }: { onExit(): void }) {
   const focused: Game | undefined = useGrid ? gridGames[pos.c] : rows[pos.r]?.games[pos.c];
   const detailGame = library.games.find((g) => g.id === detail);
   // The buttons on a game's page, in the order the stick moves through them.
+  const saves = useSaveStatus(detailGame);
+  const [restoreAsk, setRestoreAsk] = useState(false);
+  const backupFromTv = async (g: Game) => {
+    saves.setBusy('backup');
+    const r = await api.saveBackup(g.id);
+    saves.setBusy('');
+    if (r.status) saves.setSt(r.status);
+    notify(r.ok ? t('Saves for {game} backed up to {where}', { game: titleOf(g), where: r.status?.where ?? t('the cloud') }) : r.error ?? '');
+  };
   const detailActions = useMemo(() => {
     const g = detailGame;
     if (!g) return [] as { label: string; icon?: JSX.Element; kind?: string; run(): void }[];
@@ -287,10 +297,15 @@ export function BigScreen({ onExit }: { onExit(): void }) {
       { label: g.installed ? t('Play') : t('Install'), kind: 'primary', icon: g.installed ? <Icon name="play" fill size={22} /> : undefined, run: () => { launch(g); } },
       { label: g.overrides.favorite ? t('Unfavorite') : t('Favorite'), icon: <Icon name="star" fill={g.overrides.favorite} size={22} />, run: () => { update(g.id, { favorite: !g.overrides.favorite }); } }
     ];
+    // Cloud saves, once the game has a save folder or the cloud already has its saves.
+    if (settings.cloudSaveTarget && (g.overrides.savePath || saves.st?.cloud)) {
+      if (saves.st?.localExists) list.push({ label: saves.busy === 'backup' ? t('Backing up…') : t('Back up saves'), icon: <Icon name="cloud" size={22} />, run: () => { void backupFromTv(g); } });
+      if (saves.st?.cloud) list.push({ label: saves.st.newerInCloud ? t('Restore newer saves') : t('Restore saves'), kind: saves.st.newerInCloud ? 'primary' : undefined, icon: <Icon name="download" size={22} />, run: () => setRestoreAsk(true) });
+    }
     if (g.installed) list.push({ label: t('Uninstall'), icon: <Icon name="trash" size={22} />, run: () => { setConfirmRemove(true); setDetailBtn(0); } });
     list.push({ label: t('Back'), run: () => setDetail(null) });
     return list;
-  }, [detailGame, confirmRemove, launch, update, uninstall]);
+  }, [detailGame, confirmRemove, launch, update, uninstall, settings.cloudSaveTarget, saves.st, saves.busy]);
 
   useEffect(() => { setConfirmRemove(false); }, [detail]);
 
@@ -351,6 +366,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
     if (leaving) return;
     if (power) return; // the power menu handles its own input
     if (allSettings) return; // the settings window takes the controller itself
+    if (restoreAsk || cloudAsk) return; // so does the cloud saves question
     if (['up', 'down', 'left', 'right'].includes(a)) playSound('move');
     else if (a === 'a' || a === 'x') playSound('select');
     else if (a === 'b') playSound('back');
@@ -650,6 +666,14 @@ export function BigScreen({ onExit }: { onExit(): void }) {
                 <div><span>{t('Play time')}</span><b>{playtime(minutesOf(detailGame))}</b></div>
               </div>
               <DetailInfo id={detailGame.id} />
+              {settings.cloudSaveTarget && saves.st?.cloud && (
+                <p className={`bs-saves ${saves.st.newerInCloud ? 'newer' : ''}`}>
+                  <Icon name="cloud" size={18} /> {saves.st.newerInCloud
+                    ? t('Newer saves from {pc} are in {where}, {when}', { pc: saves.st.cloud.pc, where: saves.st.where ?? t('the cloud'), when: timeAgo(saves.st.cloud.at) })
+                    : t('Saves in {where}, {when}', { where: saves.st.where ?? t('the cloud'), when: timeAgo(saves.st.cloud.at) })}
+                </p>
+              )}
+              {restoreAsk && saves.st?.cloud && <RestoreBox g={detailGame} st={saves.st} onClose={() => setRestoreAsk(false)} onDone={saves.reload} />}
               {detailGame.overrides.notes && <p className="bs-notes">{detailGame.overrides.notes}</p>}
               {confirmRemove && <p className="bs-warn">This takes the game's files off your PC. {SOURCES[detailGame.source].name} does the removing and may ask again. The game stays in your account.</p>}
               <div className="bs-actions">

@@ -10,6 +10,7 @@ import { useRealKeyboard } from '../lib/keys';
 import type { AccountId, AccountInfo, ArtSourceId, CouchStatus, LogoStyle, PadVideo, Settings, SourceId, VoiceState } from '../../shared/types';
 import { Icon, Logo } from '../components/Icon';
 import { Drives, driveCounts } from '../components/Drives';
+import { CloudSavesTab } from '../components/CloudSaves';
 import { SAVERS } from '../components/Screensaver';
 import { Cover, SourceBadge, heroOf } from '../components/Cover';
 import { artOf } from '../lib/library';
@@ -33,6 +34,7 @@ const TABS = [
   { id: 'big', label: 'Big Screen', icon: 'tv' },
   { id: 'menus', label: 'Menus & weather', icon: 'list' },
   { id: 'art', label: 'Artwork', icon: 'image' },
+  { id: 'saves', label: 'Cloud saves', icon: 'cloud' },
   { id: 'general', label: 'General', icon: 'settings' }
 ] as const;
 
@@ -365,6 +367,7 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
           )}
 
           {tab === 'menus' && <MenusTab />}
+          {tab === 'saves' && <CloudSavesTab />}
 
           {tab === 'general' && (
             <>

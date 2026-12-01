@@ -1614,3 +1614,21 @@ html[data-motion="reduce"] .card.cs-depth .art > img:not(.badge-icon) { animatio
 @media (prefers-reduced-motion: reduce) {
   html:not([data-motion="full"]) .card.cs-depth .art { animation: none !important; --tx: -5; --ty: 2; }
 }
+
+/* Cloud saves: the panel on a game's page, the Settings tab, and the line in Big Screen. */
+.saves { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: var(--radius); background: color-mix(in srgb, var(--text, #fff) 4%, transparent); border: 1px solid color-mix(in srgb, var(--text, #fff) 8%, transparent); }
+.saves.newer { border-color: var(--accent); }
+.saves h4 { margin: 0; display: flex; align-items: center; gap: 6px; }
+.saves-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.saves-row .lbl { min-width: 96px; font-weight: 600; }
+.saves-row .spacer { flex: 1; }
+.saves-path { font-size: .82rem; padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--text, #fff) 7%, transparent); overflow-wrap: anywhere; min-width: 0; }
+.saves-guesses { display: flex; flex-wrap: wrap; gap: 6px; }
+.saves-guesses .chip { font-family: inherit; font-size: .8rem; }
+.saves-newer { color: var(--accent); }
+.saves .hint .link { display: inline; font-size: inherit; text-decoration: underline; }
+.saves-steps { margin: 0 0 8px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: .88rem; color: var(--muted); }
+.saves-list .row { padding: 6px 0; }
+.bs-saves { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--muted); font-size: 1rem; }
+.bs-saves.newer { color: var(--accent); font-weight: 600; }
+.saves-guesses .chip, .settings-body .chips .chip { height: auto; min-height: 30px; padding: 4px 12px; text-align: left; overflow-wrap: anywhere; }
