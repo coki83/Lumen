@@ -4,9 +4,9 @@
 
 | | |
 |---|---|
-| **Lumen-0.2.0-setup.exe** | The installer. Asks where to put it, makes the shortcuts, and is the only copy that can update itself. Take this one if you are not sure. |
-| **Lumen-0.2.0-portable.exe** | Portable, one file, nothing installed. Good for a USB stick. |
-| **Lumen-0.2.0-win.zip** | The same program as a folder. Unzip it and run `Lumen.exe` inside. |
+| **Lumen-{{version}}-setup.exe** | The installer. Asks where to put it, makes the shortcuts, and is the only copy that can update itself. Take this one if you are not sure. |
+| **Lumen-{{version}}-portable.exe** | Portable, one file, nothing installed. Good for a USB stick. |
+| **Lumen-{{version}}-win.zip** | The same program as a folder. Unzip it and run `Lumen.exe` inside. |
 
 Windows 10 or 11, 64-bit. Nothing else to install.
 
@@ -24,7 +24,7 @@ You will see that blue box the first time. It appears because this build is not 
 - **Your PC at a glance**: drive space, and a controller's battery where Windows reports one.
 - Twelve languages, eight tile styles, themes, wallpapers and music written for it.
 
-### New in 0.2.0
+### New in {{version}}
 
 - **RecompLauncher games show up in Lumen.** Everything you installed with it appears on the Emulation tab beside Quiver's games, with its artwork, and Play starts it directly.
 - **Recomps you unpacked yourself are found too**, anywhere on any drive, by the manifest a recomp ships or by the program's own name. It is bounded and it can be switched off in Settings → Library.

@@ -36,8 +36,9 @@ It is Windows only, free, and MIT licensed.
 
 ## Run it
 
-Unzip `Lumen-0.2.0-win.zip` anywhere and run `Lumen.exe`, or take the installer from the
-[latest release](https://github.com/coki83/Lumen/releases/latest). It is not code-signed, so Windows
+Take the installer or the zip from the
+[latest release](https://github.com/coki83/Lumen/releases/latest); with the zip, unzip it anywhere and
+run `Lumen.exe` inside. It is not code-signed, so Windows
 may warn you the first time: "More info", then "Run anyway".
 
 From source, with Node.js 20 or newer:
@@ -51,7 +52,7 @@ npm run dist       # Windows installer and portable exe, in release/
 ```
 
 The installer has to be built on Windows. GitHub Actions does it for every push, and a tag like
-`v0.2.0` turns that build into a release.
+`v1.2.3` turns that build into a release, named after the version in package.json.
 
 ## Everything else
 

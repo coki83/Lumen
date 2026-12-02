@@ -14,7 +14,7 @@ It has two modes:
 
 ## Run it
 
-**Ready-made build**: unzip `Lumen-0.2.0-win.zip` anywhere and run `Lumen.exe`. It isn't code-signed, so Windows SmartScreen may warn the first time ("More info" → "Run anyway").
+**Ready-made build**: take the zip from the [latest release](https://github.com/coki83/Lumen/releases/latest), unzip it anywhere and run `Lumen.exe`. It isn't code-signed, so Windows SmartScreen may warn the first time ("More info" → "Run anyway").
 
 **From source** (needs Node.js 20 or newer):
 
@@ -29,7 +29,7 @@ npm run dist       # Windows installer + portable exe in release/
 Build the installer on Windows. Building it on Linux or macOS needs Wine.
 
 GitHub Actions builds Lumen on Windows for every push (`.github/workflows/build.yml`) and leaves the
-zip, the installer and the portable exe as artifacts. Pushing a tag like `v0.2.0` puts the same files
+zip, the installer and the portable exe as artifacts. Pushing a tag like `v1.2.3` puts the same files
 on a GitHub release.
 
 ## How each launcher is found
