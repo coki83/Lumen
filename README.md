@@ -51,8 +51,9 @@ npm run dev:web    # the interface only, in a browser, with sample games
 npm run dist       # Windows installer and portable exe, in release/
 ```
 
-The installer has to be built on Windows. GitHub Actions does it for every push, and a tag like
-`v1.2.3` turns that build into a release, named after the version in package.json.
+The installer has to be built on Windows. GitHub Actions does it for every push, and raising
+`version` in package.json is what publishes a release: the workflow tags that commit and puts the
+installer, the portable exe, the zip and `latest.yml` on it, so installed copies find it.
 
 ## Everything else
 

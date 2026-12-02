@@ -1,7 +1,12 @@
-# Builds Lumen for Windows.
+# Builds Lumen for Windows, and releases it.
 #
-# Every push and pull request gets a build, so a broken commit is obvious. Pushing a tag like
-# v0.1.0 also puts the zip, the installer and the portable exe on a GitHub release.
+# Every push and pull request gets a build, so a broken commit is obvious.
+#
+# **The version in package.json decides what is released.** When main is pushed and there is no
+# release for that version yet, this workflow tags it and publishes one, with the zip, the
+# installer and the portable exe on it. So raising the version is the whole act of releasing, and
+# nothing has to be done on github.com by hand. Pushing a v* tag still works for a release made
+# deliberately.
 #
 # `latest.yml` goes on the release too, and it is what installed copies read to find out that a
 # newer Lumen exists. A release without it updates nobody, so leave it in the file list.
@@ -46,22 +51,39 @@ jobs:
             release/Lumen-*-win.zip
             release/*.exe
             release/latest.yml
-      # A tag like v0.1.0 is all it takes: the notes come from RELEASE-NOTES.md in the repo, so
-      # there is nothing to type into the release page.
+      # Is this build a release? Yes if a v* tag was pushed, and yes if main was pushed carrying a
+      # version that has no tag yet. A version already released is never released twice, so an
+      # ordinary push that changes no version just builds and stops here.
+      - name: Decide whether to release
+        id: plan
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = "v$version"
+          $taken = [bool](git ls-remote --tags origin "refs/tags/$tag")
+          $release = $false
+          if ('${{ github.ref }}'.StartsWith('refs/tags/v')) { $release = $true }
+          elseif ('${{ github.ref }}' -eq 'refs/heads/main' -and -not $taken) { $release = $true }
+          "version=$version"            | Out-File $env:GITHUB_OUTPUT -Append
+          "tag=$tag"                    | Out-File $env:GITHUB_OUTPUT -Append
+          "release=$($release.ToString().ToLower())" | Out-File $env:GITHUB_OUTPUT -Append
+          Write-Host "version $version, tag $tag, already released: $taken, releasing: $release"
+        shell: pwsh
       # The notes name the files people download, and those names carry the version. Writing the
       # version in by hand is how a release ends up describing the one before it, so RELEASE-NOTES.md
       # holds {{version}} and the real number is put in here, from package.json, at release time.
       - name: Fill the version into the notes
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.plan.outputs.release == 'true'
         run: |
-          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          (Get-Content RELEASE-NOTES.md -Raw).Replace('{{version}}', $version) | Set-Content release/notes.md -NoNewline
+          (Get-Content RELEASE-NOTES.md -Raw).Replace('{{version}}', '${{ steps.plan.outputs.version }}') | Set-Content release/notes.md -NoNewline
         shell: pwsh
+      # The tag is made here, at this commit, when it does not exist yet. Nothing is typed into the
+      # release page: the notes come from RELEASE-NOTES.md in the repo.
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.plan.outputs.release == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          name: Lumen ${{ github.ref_name }}
+          tag_name: ${{ steps.plan.outputs.tag }}
+          name: Lumen ${{ steps.plan.outputs.tag }}
           body_path: release/notes.md
           files: |
             release/Lumen-*-win.zip

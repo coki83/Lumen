@@ -29,8 +29,11 @@ npm run dist       # Windows installer + portable exe in release/
 Build the installer on Windows. Building it on Linux or macOS needs Wine.
 
 GitHub Actions builds Lumen on Windows for every push (`.github/workflows/build.yml`) and leaves the
-zip, the installer and the portable exe as artifacts. Pushing a tag like `v1.2.3` puts the same files
-on a GitHub release.
+zip, the installer and the portable exe as artifacts. Raising `version` in package.json publishes a
+release: when main is pushed with a version that has no tag yet, the workflow tags that commit and
+puts the same files on a GitHub release, together with `latest.yml`, which is what an installed copy
+reads to find the new version. A version already released is never released twice, and pushing a
+`v*` tag by hand still works.
 
 ## How each launcher is found
 
