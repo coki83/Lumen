@@ -6,7 +6,7 @@
 |---|---|
 | **Lumen-0.2.0-setup.exe** | The installer. Asks where to put it, makes the shortcuts, and is the only copy that can update itself. Take this one if you are not sure. |
 | **Lumen-0.2.0-portable.exe** | Portable, one file, nothing installed. Good for a USB stick. |
-| **Lumen-win.zip** | The same program as a folder. Unzip it and run `Lumen.exe` inside. |
+| **Lumen-0.2.0-win.zip** | The same program as a folder. Unzip it and run `Lumen.exe` inside. |
 
 Windows 10 or 11, 64-bit. Nothing else to install.
 

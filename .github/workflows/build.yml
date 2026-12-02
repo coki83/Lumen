@@ -33,16 +33,17 @@ jobs:
         run: npx electron-builder --win nsis portable --publish never
       - name: Zip the unpacked app
         run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           Copy-Item build/READ-ME-FIRST.txt "release/win-unpacked/READ ME FIRST.txt"
           New-Item -ItemType Directory -Path release/Lumen -Force | Out-Null
           Copy-Item release/win-unpacked/* release/Lumen -Recurse -Force
-          Compress-Archive -Path release/Lumen -DestinationPath release/Lumen-win.zip -Force
+          Compress-Archive -Path release/Lumen -DestinationPath "release/Lumen-$version-win.zip" -Force
         shell: pwsh
       - uses: actions/upload-artifact@v4
         with:
           name: lumen-windows
           path: |
-            release/Lumen-win.zip
+            release/Lumen-*-win.zip
             release/*.exe
             release/latest.yml
       # A tag like v0.1.0 is all it takes: the notes come from RELEASE-NOTES.md in the repo, so
@@ -54,6 +55,6 @@ jobs:
           name: Lumen ${{ github.ref_name }}
           body_path: RELEASE-NOTES.md
           files: |
-            release/Lumen-win.zip
+            release/Lumen-*-win.zip
             release/*.exe
             release/latest.yml
