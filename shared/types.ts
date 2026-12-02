@@ -117,6 +117,12 @@ export interface UpdateState {
   canInstall: boolean;
   /** The page to send the player to when it cannot. */
   releases: string;
+  /** Lumen downloads and installs a new version on its own, rather than on two button presses. */
+  selfInstall?: boolean;
+  /** Seconds until Lumen restarts into the new version by itself, while a countdown is running. */
+  restartIn?: number;
+  /** The new version is downloaded but is waiting for Lumen to close, because something is going on. */
+  waiting?: boolean;
 }
 
 /** Which mark Lumen draws for itself. All of them animate; the ones with a core light it. */
@@ -170,6 +176,12 @@ export interface Settings {
    * are always the player's choice; this only decides whether Lumen asks. On by default.
    */
   autoUpdate?: boolean;
+  /**
+   * Keep Lumen up to date without being asked: a new version is downloaded as soon as it is found
+   * and installed after a countdown the player can stop. A game started from Lumen and a launcher's
+   * own download are never interrupted; the install waits for Lumen to close instead. On by default.
+   */
+  autoInstallUpdates?: boolean;
   wallpaper: WallpaperId;
   videoFile: string;
   bigScreenBackground: 'game' | 'wallpaper';
@@ -499,6 +511,8 @@ export interface LumenApi {
   checkForUpdate(): Promise<UpdateState>;
   downloadUpdate(): Promise<UpdateState>;
   installUpdate(): Promise<void>;
+  /** Stops a restart Lumen decided on by itself; the new version then waits for Lumen to close. */
+  holdUpdate(): Promise<UpdateState>;
   onUpdate(cb: (state: UpdateState) => void): () => void;
   onLibraryChanged(cb: (state: LibraryState) => void): () => void;
   onToggleBigScreen(cb: () => void): () => void;

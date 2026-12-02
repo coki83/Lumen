@@ -15,12 +15,13 @@ function spread(s: UpdateState) {
   for (const l of listeners) l(s);
 }
 
-/** What the updater is doing, and the three things a player can ask it to do. */
+/** What the updater is doing, and the four things a player can ask it to do. */
 export function useUpdate(): {
   state: UpdateState | undefined;
   check(): void;
   download(): void;
   install(): void;
+  hold(): void;
 } {
   const [state, setState] = useState<UpdateState | undefined>(shared);
   useEffect(() => {
@@ -36,7 +37,8 @@ export function useUpdate(): {
     state,
     check: () => void api.checkForUpdate().then(spread).catch(() => undefined),
     download: () => void api.downloadUpdate().then(spread).catch(() => undefined),
-    install: () => void api.installUpdate().catch(() => undefined)
+    install: () => void api.installUpdate().catch(() => undefined),
+    hold: () => void api.holdUpdate().then(spread).catch(() => undefined)
   };
 }
 

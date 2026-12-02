@@ -75,6 +75,7 @@ const api: LumenApi = {
   checkForUpdate: () => ipcRenderer.invoke('update:check'),
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
+  holdUpdate: () => ipcRenderer.invoke('update:hold'),
   onUpdate: (cb) => {
     const h = (_e: unknown, s: UpdateState) => cb(s);
     ipcRenderer.on('update:changed', h);

@@ -1094,15 +1094,16 @@ function PadBackgrounds() {
 }
 
 /**
- * Lumen replacing itself. The versions are this project's GitHub releases: Lumen looks for a newer
- * one, says what it found, and downloads and installs it only when asked. A copy that was unzipped
- * rather than installed cannot replace itself, so it is pointed at the releases page instead.
+ * Lumen replacing itself. The versions are this project's GitHub releases. Left to itself Lumen
+ * finds a new one, downloads it and restarts into it, with a countdown that can be stopped; with
+ * the second switch off, the download and the install are the two buttons instead. A copy that was
+ * unzipped rather than installed cannot replace itself, so it is pointed at the releases page.
  */
 function Updates() {
   const { settings: s, saveSettings: set } = useLumen();
-  const { state, check, download, install } = useUpdate();
+  const { state, check, download, install, hold } = useUpdate();
   if (!state) return <p className="hint">Looking…</p>;
-  const { phase, version, newVersion, percent, perSecond, notes, error, checkedAt, canInstall, releases } = state;
+  const { phase, version, newVersion, percent, perSecond, notes, error, checkedAt, canInstall, releases, restartIn, waiting } = state;
   const busy = phase === 'checking' || phase === 'downloading';
   return (
     <div className={`updater ${phase}`}>
@@ -1111,11 +1112,14 @@ function Updates() {
           Lumen {version}
           {phase === 'current' && <i> · the newest there is</i>}
           {(phase === 'available' || phase === 'downloading') && <i> · {newVersion} is out</i>}
-          {phase === 'ready' && <i> · {newVersion} is ready to install</i>}
+          {phase === 'ready' && restartIn !== undefined && <i> · restarting into {newVersion} in {restartIn}s</i>}
+          {phase === 'ready' && restartIn === undefined && waiting && <i> · {newVersion} is installed when you close Lumen</i>}
+          {phase === 'ready' && restartIn === undefined && !waiting && <i> · {newVersion} is ready to install</i>}
         </b>
         {canInstall ? (
           <span className="inline">
-            {phase === 'available' && <button className="btn primary small" onClick={download}>Download {newVersion}</button>}
+            {phase === 'available' && restartIn === undefined && !state.selfInstall && <button className="btn primary small" onClick={download}>Download {newVersion}</button>}
+            {phase === 'ready' && restartIn !== undefined && <button className="btn small" onClick={hold}>Not now</button>}
             {phase === 'ready' && <button className="btn primary small" onClick={install}>Install and restart</button>}
             <button className="btn small" disabled={busy} onClick={check}>{phase === 'checking' ? 'Checking…' : 'Check now'}</button>
           </span>
@@ -1135,9 +1139,15 @@ function Updates() {
         <>
           <Toggle
             label="Look for new versions on its own"
-            hint="Checks when Lumen starts and every six hours after that. Nothing is downloaded or installed without you pressing a button."
+            hint="Checks when Lumen starts and every six hours after that."
             checked={s.autoUpdate !== false}
             onChange={(v) => set({ autoUpdate: v })}
+          />
+          <Toggle
+            label="Install them without asking"
+            hint="A new version is downloaded as soon as it is found and installed after a countdown you can stop. A game you started from Lumen is never closed for an update: it waits until you close Lumen yourself."
+            checked={s.autoInstallUpdates !== false}
+            onChange={(v) => set({ autoInstallUpdates: v })}
           />
           {!!checkedAt && <p className="hint small">Last checked {new Date(checkedAt).toLocaleString()}.</p>}
         </>

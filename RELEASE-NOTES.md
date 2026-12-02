@@ -29,7 +29,7 @@ You will see that blue box the first time. It appears because this build is not 
 - **RecompLauncher games show up in Lumen.** Everything you installed with it appears on the Emulation tab beside Quiver's games, with its artwork, and Play starts it directly.
 - **Recomps you unpacked yourself are found too**, anywhere on any drive, by the manifest a recomp ships or by the program's own name. It is bounded and it can be switched off in Settings → Library.
 
-- **Lumen updates itself.** Settings → General → Updates tells you when a newer version is out, downloads it with a progress bar and installs it with one press. Only the installed copy can do this; the portable exe and the zip have nothing to install into.
+- **Lumen keeps itself up to date, without being asked.** It finds a new version, downloads it and restarts into it on its own, after a twenty second countdown with a **Not now** button. A game you started from Lumen is never closed for an update, and neither is a launcher part way through a download: the new version waits and goes in when you next close Lumen. Settings → General has a switch for it, and with the switch off the download and the install are two buttons as before. Only the installed copy can replace itself; the portable exe and the zip have nothing to install into.
 - **A 3D tile style.** Game artwork can be a card you turn: it faces your pointer, the picture drifts behind the glass as it moves, and on a controller the game you are on turns by itself. Settings → Library → Tile style → 3D.
 - **A background that follows your controller**, with a set that comes with Lumen for PlayStation and Xbox, and room for your own videos per make.
 - **New to the library** and **Single player**, in the sidebar and as Big Screen tabs.

@@ -863,7 +863,7 @@ function About({ g }: { g: Game }) {
  * there is something to say, and the buttons are the same ones Settings offers.
  */
 function UpdateNote({ onOpenSettings }: { onOpenSettings(): void }) {
-  const { state, download, install } = useUpdate();
+  const { state, download, install, hold } = useUpdate();
   if (!state || !state.canInstall) return null;
   if (state.phase !== 'available' && state.phase !== 'downloading' && state.phase !== 'ready') return null;
   return (
@@ -873,11 +873,14 @@ function UpdateNote({ onOpenSettings }: { onOpenSettings(): void }) {
         <span>
           {state.phase === 'available' && `Lumen ${state.newVersion} is out`}
           {state.phase === 'downloading' && `Getting ${state.newVersion}, ${state.percent ?? 0}%`}
-          {state.phase === 'ready' && `Lumen ${state.newVersion} ready`}
+          {state.phase === 'ready' && state.restartIn !== undefined && `Restarting into ${state.newVersion} in ${state.restartIn}s`}
+          {state.phase === 'ready' && state.restartIn === undefined && state.waiting && `Lumen ${state.newVersion} installs when you close Lumen`}
+          {state.phase === 'ready' && state.restartIn === undefined && !state.waiting && `Lumen ${state.newVersion} ready`}
         </span>
       </button>
-      {state.phase === 'available' && <button className="btn small" onClick={download}>Get it</button>}
-      {state.phase === 'ready' && <button className="btn primary small" onClick={install}>Restart</button>}
+      {state.phase === 'available' && state.restartIn === undefined && !state.selfInstall && <button className="btn small" onClick={download}>Get it</button>}
+      {state.phase === 'ready' && state.restartIn !== undefined && <button className="btn small" onClick={hold}>Not now</button>}
+      {state.phase === 'ready' && state.restartIn === undefined && <button className="btn primary small" onClick={install}>Restart</button>}
       {state.phase === 'downloading' && <div className="updater-bar thin"><i style={{ width: `${state.percent ?? 0}%` }} /></div>}
     </div>
   );

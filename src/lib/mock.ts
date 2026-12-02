@@ -170,6 +170,7 @@ export function createMockApi(): LumenApi {
     checkForUpdate: async () => ({ ...fakeUpdate(), checkedAt: Date.now() }),
     downloadUpdate: async () => ({ ...fakeUpdate(), phase: 'downloading' as const, percent: 42, perSecond: 3_200_000 }),
     installUpdate: async () => undefined,
+    holdUpdate: async () => ({ ...fakeUpdate(), restartIn: undefined, waiting: true }),
     onUpdate: () => () => undefined,
     bundledPadVideos: async () => ({
       playstation: [{ url: 'https://example.invalid/bundled-ps.mp4', name: 'PS4 Live Wallpaper', bundled: true }],
@@ -334,11 +335,14 @@ function mockDownloads(): Download[] {
 /** What the browser mock says about updating, steered by `?update=` so each state can be seen. */
 function fakeUpdate(): UpdateState {
   const want = new URLSearchParams(location.search).get('update') ?? '';
-  const base = { version: '0.2.0', releases: 'https://github.com/coki83/Lumen/releases/latest' };
+  const base = { version: '0.2.1', releases: 'https://github.com/coki83/Lumen/releases/latest', selfInstall: true };
   switch (want) {
-    case 'available': return { ...base, phase: 'available', newVersion: '0.2.0', notes: 'Backgrounds that follow your controller, a shorter README, and the update you are reading about.', canInstall: true };
-    case 'downloading': return { ...base, phase: 'downloading', newVersion: '0.2.0', percent: 42, perSecond: 3_200_000, canInstall: true };
-    case 'ready': return { ...base, phase: 'ready', newVersion: '0.2.0', percent: 100, canInstall: true };
+    case 'available': return { ...base, phase: 'available', newVersion: '0.2.2', notes: 'Backgrounds that follow your controller, a shorter README, and the update you are reading about.', canInstall: true };
+    case 'downloading': return { ...base, phase: 'downloading', newVersion: '0.2.2', percent: 42, perSecond: 3_200_000, canInstall: true };
+    case 'ready': return { ...base, phase: 'ready', newVersion: '0.2.2', percent: 100, canInstall: true };
+    // The countdown Lumen starts by itself, and the same download waiting for Lumen to close.
+    case 'restarting': return { ...base, phase: 'ready', newVersion: '0.2.2', percent: 100, canInstall: true, restartIn: 14 };
+    case 'waiting': return { ...base, phase: 'ready', newVersion: '0.2.2', percent: 100, canInstall: true, waiting: true };
     case 'current': return { ...base, phase: 'current', checkedAt: Date.now(), canInstall: true };
     case 'error': return { ...base, phase: 'idle', error: 'Could not reach GitHub. Check your internet connection and try again.', canInstall: true };
     // The browser is not an installed copy, so by default it says exactly that.

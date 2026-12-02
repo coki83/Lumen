@@ -12,7 +12,7 @@ import { deals } from './deals';
 import { pulse } from './pulse';
 import { bundledPadVideos } from './padbg';
 import { padBatteries } from './padbattery';
-import { autoUpdates, check as checkUpdate, download as downloadUpdate, installNow, updateState, watchForUpdates } from './updater';
+import { autoUpdates, check as checkUpdate, download as downloadUpdate, holdUpdate, installNow, selfInstalling, updateState, watchForUpdates } from './updater';
 import { drives } from './disk';
 import { steamFacts, steamItems, steamMatch } from './steamstore';
 import { clearDownload, downloads, lastDownloads, noteInstallStarted } from './downloads';
@@ -148,6 +148,13 @@ async function createWindow() {
   if (dev) await win.loadURL(`${dev}${big ? '#bigscreen' : ''}`);
   else await win.loadFile(path.join(__dirname, '..', '..', 'dist', 'index.html'), { hash: big ? 'bigscreen' : '' });
 }
+
+/**
+ * Games Lumen started that have not closed yet. The updater asks before restarting into a new
+ * version: nobody wants Lumen to close their game to install itself.
+ */
+let playing = 0;
+export const somethingRunning = (): boolean => playing > 0;
 
 /** Targets Windows has to open for us: a program cannot be started from one directly. */
 const BY_WINDOWS = /\.(lnk|url|bat|cmd)$/i;
@@ -486,6 +493,8 @@ function registerIpc() {
         });
         // Direct launches let us time the session. Launcher-owned games (URLs) only record the launch.
         if (spec.target.toLowerCase() !== 'explorer.exe') {
+          playing++;
+          child.on('close', () => { playing = Math.max(0, playing - 1); });
           child.on('exit', async () => {
             const mins = Math.round((Date.now() - started) / 60000);
             const cur = (await store.findGame(id))?.overrides.playMinutes ?? 0;
@@ -552,6 +561,7 @@ function registerIpc() {
     if ('launchOnStartup' in patch || 'startInBigScreen' in patch) app.setLoginItemSettings({ openAtLogin: s.launchOnStartup, args: s.launchOnStartup && s.startInBigScreen ? [BIG_ARG] : [] });
     if ('logoStyle' in patch) live()?.setIcon(markIcon(s.logoStyle));
     if ('autoUpdate' in patch) autoUpdates(s.autoUpdate !== false);
+    if ('autoInstallUpdates' in patch) selfInstalling(s.autoInstallUpdates !== false);
     return s;
   });
 
@@ -577,6 +587,7 @@ function registerIpc() {
   ipcMain.handle('update:check', () => checkUpdate());
   ipcMain.handle('update:download', () => downloadUpdate());
   ipcMain.handle('update:install', () => { installNow(); });
+  ipcMain.handle('update:hold', () => holdUpdate());
 
   ipcMain.handle('art:import', async (_e, file: string) => {
     await fs.mkdir(store.artDir(), { recursive: true });
@@ -667,7 +678,14 @@ app.whenReady().then(async () => {
   await createWindow();
   setGlobal((await store.getSettings()).globalBigScreenKey);
   // Looking for a new version of Lumen. Nothing is downloaded or installed without a click.
-  watchForUpdates((s) => toPage('update:changed', s), (await store.getSettings()).autoUpdate !== false);
+  {
+    const s = await store.getSettings();
+    watchForUpdates((u) => toPage('update:changed', u), s.autoUpdate !== false, {
+      selfInstall: s.autoInstallUpdates !== false,
+      // A launcher's own download is as interruptible as a game: neither survives Lumen closing.
+      busy: () => somethingRunning() || lastDownloads().some((d) => d.state === 'downloading')
+    });
+  }
   // Tell the UI when the PC wakes so music and wallpapers can resume cleanly.
   powerMonitor.on('resume', () => toPage('app:resume'));
   // Scan on startup so the library is fresh without a click. The window asks for one too,
