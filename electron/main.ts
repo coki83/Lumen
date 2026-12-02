@@ -149,6 +149,23 @@ async function createWindow() {
   else await win.loadFile(path.join(__dirname, '..', '..', 'dist', 'index.html'), { hash: big ? 'bigscreen' : '' });
 }
 
+/** Targets Windows has to open for us: a program cannot be started from one directly. */
+const BY_WINDOWS = /\.(lnk|url|bat|cmd)$/i;
+
+/**
+ * Why a program would not start, in words rather than a Windows error code, naming the file so the
+ * player can see which one Lumen tried. A recomp moved or renamed outside its launcher is the
+ * common case, and "ENOENT" tells nobody that.
+ */
+function whyNot(e: any, target: string): string {
+  const code = String(e?.code ?? '');
+  const file = target || 'the game';
+  if (code === 'ENOENT') return `${file} is not there. Scan the library again, or point this game at its program with the pencil button.`;
+  if (code === 'EACCES' || code === 'EPERM') return `Windows would not let Lumen open ${file}. Unblocking the file in its Properties usually clears that.`;
+  if (code === 'UNKNOWN' || code === 'EFTYPE') return `Windows could not open ${file}. It may not be a program, or something is holding it.`;
+  return `${file}: ${String(e?.message ?? e)}`;
+}
+
 /** After handing an install to a launcher, bring Lumen back to the front so it stays the thing you look at. */
 function keepFocus() {
   const grab = () => {
@@ -446,12 +463,26 @@ function registerIpc() {
       if (spec.kind === 'url') {
         const r = await openLauncherLink(spec.target);
         if (!r.ok) return r;
+      } else if (BY_WINDOWS.test(spec.target)) {
+        // A shortcut, an internet shortcut or a batch file is not a program: CreateProcess cannot
+        // run one, and Node refuses .bat and .cmd outright. Windows itself knows what to do with
+        // them, so these go to the shell. Nothing is left to watch, so the session is not timed.
+        const err = await shell.openPath(spec.target);
+        if (err) return { ok: false, error: `${spec.target}: ${err}` };
       } else {
         const child = spawn(spec.target, spec.args ?? [], {
           cwd: spec.cwd || path.dirname(spec.target),
           detached: true,
           stdio: 'ignore',
           windowsHide: false
+        });
+        // A program Windows cannot open does not make spawn throw: it arrives later as an "error"
+        // event. Without waiting for one of the two, Lumen would say the game started, count a
+        // session and record "last played" for a program that never ran, which is exactly how a
+        // broken path hides itself. So the launch is not a launch until Windows says it is.
+        await new Promise<void>((resolve, reject) => {
+          child.once('spawn', () => resolve());
+          child.once('error', (err) => reject(err));
         });
         // Direct launches let us time the session. Launcher-owned games (URLs) only record the launch.
         if (spec.target.toLowerCase() !== 'explorer.exe') {
@@ -471,7 +502,7 @@ function registerIpc() {
       if (settings.minimizeOnLaunch && !live()?.isFullScreen()) live()?.minimize();
       return { ok: true };
     } catch (e: any) {
-      return { ok: false, error: String(e?.message ?? e) };
+      return { ok: false, error: whyNot(e, spec.kind === 'exe' ? spec.target : '') };
     }
   });
 

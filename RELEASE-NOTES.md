@@ -36,6 +36,10 @@ You will see that blue box the first time. It appears because this build is not 
 - **The on-screen keyboard works in the desktop window too**, on the controller's Y button, so a pad can search without a keyboard on the desk.
 - **No temperature readings and no background polling.** The CPU, graphics card, motherboard and drive temperatures are gone, with the code that read them. What Lumen still checks, such as drive space, the weather and a controller's charge, it checks only while you are looking at it.
 - A shorter README, with everything that was in it kept in MANUAL.md.
+- Fixed: a game whose program Windows could not open said it had started anyway. Lumen counted a session, wrote "last played" and told you nothing, so a recomp that had been moved or renamed looked like a Lumen fault. A launch that Windows refuses now says so, in words, and names the file it tried.
+- Fixed: a game pointed at a shortcut, an internet shortcut or a .bat file could never start, because those are not programs. Windows opens them now.
+- The game panel shows **which program Play runs**, under the install folder, for any game Lumen starts directly.
+- RecompLauncher's library is read more forgivingly: the game's folder and its program are looked for under every name that launcher family uses, so a game does not quietly fall back to the largest file in its folder.
 - Fixed: one game from a launcher this copy of Lumen did not know about, which can happen after going back to an older version, blanked the screen with "Something went wrong on this screen". It now shows as a plain grey tile and nothing else is affected.
 - Fixed: the line between rows did not move in Big Screen unless you had scrolled down to a row below the first one. Every line breathes now, each offset from the one above.
 - Fixed: the Big Screen intro and the GG outro did not animate on a PC with Windows' animation effects turned off. Lumen's own Reduce motion switch decides now.

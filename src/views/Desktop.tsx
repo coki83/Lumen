@@ -628,6 +628,18 @@ function PadReadout() {
   );
 }
 
+/**
+ * The program Play runs, when that is a file on disk and not the same thing as the install folder.
+ * Games handed to their own launcher through a link have nothing useful to show here.
+ */
+function startsAt(g: Game): string | undefined {
+  const spec = g.overrides.launch ?? g.launch;
+  if (spec.kind !== 'exe') return undefined;
+  const target = spec.target;
+  if (!target || target.toLowerCase() === 'explorer.exe') return undefined;
+  return target === g.installDir ? undefined : target;
+}
+
 function GamePage({ g, onClose, onEdit }: { g: Game; onClose(): void; onEdit(): void }) {
   const { launch, update, uninstall, library } = useLumen();
   const a = artOf(g);
@@ -692,7 +704,10 @@ function GamePage({ g, onClose, onEdit }: { g: Game; onClose(): void; onEdit(): 
           </div>
           <textarea className="notes" placeholder={t('Notes: where you left off, mods, controls…')} defaultValue={g.overrides.notes ?? ''} onBlur={(e) => e.target.value !== (g.overrides.notes ?? '') && update(g.id, { notes: e.target.value })} />
           <About g={g} />
-          {g.installDir && <div className="path muted">Installed at {g.installDir}</div>}
+          {g.installDir && <div className="path muted">{t('Installed at')} {g.installDir}</div>}
+          {/* Which file Play actually runs. A recomp that will not start is nearly always the wrong
+              program picked out of its folder, and this is the only place that can be seen. */}
+          {startsAt(g) && <div className="path muted">{t('Starts')} {startsAt(g)}</div>}
         </div>
       </div>
     </div>

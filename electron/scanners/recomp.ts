@@ -47,6 +47,24 @@ interface Installed {
   setup_done?: boolean;
 }
 
+/**
+ * RecompLauncher's own field names are not something Lumen can be sure of from the outside, and a
+ * wrong guess is invisible: the folder or the program simply reads as missing and the tile either
+ * disappears or starts the wrong file. So each value is looked for under every name that launcher
+ * family uses, case and underscores ignored.
+ */
+function pick(game: Record<string, unknown>, names: string[]): string | undefined {
+  const flat = (k: string) => k.toLowerCase().replace(/[_-]/g, '');
+  const want = new Set(names.map(flat));
+  for (const [key, value] of Object.entries(game)) {
+    if (want.has(flat(key)) && typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return undefined;
+}
+
+const FOLDER_KEYS = ['path', 'dir', 'folder', 'installPath', 'installDir', 'installedPath', 'location', 'gamePath'];
+const EXE_KEYS = ['exe', 'executable', 'program', 'launchExe', 'binary', 'entry', 'startProgram', 'mainExecutable'];
+
 interface Library {
   installed?: Record<string, Installed>;
   settings?: { library_dir?: string };
@@ -161,11 +179,11 @@ export async function scanRecomp(custom?: string, sweep = true): Promise<Scanned
   for (const [key, game] of Object.entries(lib.installed)) {
     if (!game || typeof game !== 'object') continue;
     const id = game.id || key;
-    const folder = game.path;
+    const folder = pick(game as Record<string, unknown>, FOLDER_KEYS);
     // No folder, or a folder that is gone: the player removed it outside RecompLauncher, and a tile
     // that cannot start anything is worse than no tile.
     if (!id || !folder || !(await exists(folder))) continue;
-    const exe = await programOf(folder, game.exe);
+    const exe = await programOf(folder, pick(game as Record<string, unknown>, EXE_KEYS));
     // An installer-style recomp that has not been through its setup has nothing to run yet.
     if (!exe) continue;
     games.push({
