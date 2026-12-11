@@ -26,10 +26,7 @@ You will see that blue box the first time. It appears because this build is not 
 
 ### New in {{version}}
 
-- **Lighter while it sits there.** With no controller plugged in, Lumen no longer checks for one sixty times a second; it looks four times a second and wakes the moment one is switched on. The moving background stops completely when Lumen is not the window in front (it used to keep ticking just to do nothing), and the Big Screen clock no longer redraws every row of games each time it updates.
-- **Quieter behind games.** A paused or queued update in Steam used to make Lumen re-read Steam's files, and ask Windows where Steam lives, every second and a half for as long as it was open, games included. It now reads quickly only while something is really downloading, and behind a game it reads every ten seconds at most. The news and picks cards stop turning over while nobody can see them, and "OK Lumen" stops listening while you play and starts again when you come back.
-- Fixed: a game whose program is only a starter (it opens the real game and closes) could make Lumen jump back up over the game a few seconds after it started. Lumen now stays down when the program it started closes within a minute.
-- Fixed: an update of Lumen could restart Lumen while a game was running, if the game had been started that way. It now waits until you are back in Lumen.
+- **Updates no longer show the setup pages.** When Lumen installs a new version of itself, the "Choose Installation Options" window with its Next and Finish buttons no longer appears: the new version goes in quietly, where the old one was, and Lumen opens again by itself. Those pages could not be worked with a controller. If Lumen is installed for all users (in Program Files), Windows still shows its own "Do you want to allow this app to make changes" prompt, which no program can answer for you.
 
 ### Known limits
 

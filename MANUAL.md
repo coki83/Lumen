@@ -538,6 +538,14 @@ sidebar with the same two buttons, so it is hard to miss and easy to ignore.
 It checks when Lumen starts and every six hours after that, which the toggle in the same block turns
 off. **Check now** asks straight away.
 
+The installer runs silently when Lumen updates itself: none of its pages ("Choose Installation
+Options", Next, Finish) appear, because they cannot be worked with a controller and an update has
+nothing to ask. The new version goes where the old one was, and Lumen opens again on its own. If
+Lumen was installed for all users (in Program Files), Windows still asks "Do you want to allow this
+app to make changes to your device?". That prompt sits on a protected screen that no program can
+press for you, controller included; installing Lumen "Only for me" avoids it, since an install in
+your own user folder needs no permission to update.
+
 Only an installed copy can do this: the installer leaves the file electron-updater needs beside the
 app. A portable exe and an unzipped folder have nothing to replace themselves with, so for those the
 block says so and offers the releases page instead. There is no update server: the releases are the
