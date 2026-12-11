@@ -26,9 +26,10 @@ You will see that blue box the first time. It appears because this build is not 
 
 ### New in {{version}}
 
-- Fixed: starting a game could leave Lumen on top of it, and the game ran slowly underneath. Big Screen stayed full screen behind the game, and Windows does not always let a new game take the front from a full-screen window. Lumen now always steps aside when a game starts, in Big Screen too: it lets go of the front, minimizes (Settings → General → "Minimize Lumen when a game starts", on by default), and nothing in it may pull itself forward while the game is running.
-- **Lumen goes quiet while you play.** Every animation stops where it is, videos pause, the moving background draws nothing, and the controller belongs to the game, so a button pressed in the game can no longer move around Lumen's menus behind it.
-- When a game Lumen started directly closes, Lumen comes back, and in Big Screen it comes back full screen. Games started through Steam, Epic and the other launchers do not tell Lumen when they close, so for those Lumen waits in the taskbar until you open it.
+- **Lighter while it sits there.** With no controller plugged in, Lumen no longer checks for one sixty times a second; it looks four times a second and wakes the moment one is switched on. The moving background stops completely when Lumen is not the window in front (it used to keep ticking just to do nothing), and the Big Screen clock no longer redraws every row of games each time it updates.
+- **Quieter behind games.** A paused or queued update in Steam used to make Lumen re-read Steam's files, and ask Windows where Steam lives, every second and a half for as long as it was open, games included. It now reads quickly only while something is really downloading, and behind a game it reads every ten seconds at most. The news and picks cards stop turning over while nobody can see them, and "OK Lumen" stops listening while you play and starts again when you come back.
+- Fixed: a game whose program is only a starter (it opens the real game and closes) could make Lumen jump back up over the game a few seconds after it started. Lumen now stays down when the program it started closes within a minute.
+- Fixed: an update of Lumen could restart Lumen while a game was running, if the game had been started that way. It now waits until you are back in Lumen.
 
 ### Known limits
 

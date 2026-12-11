@@ -5,7 +5,22 @@ import { ci, exists, join, listDir, parseVdf, readText, regValue } from '../util
 const NOT_GAMES = new Set(['228980', '1070560', '1391110', '1493710', '1826330', '1628350', '250820', '1007', '1113280']);
 const CDN = 'https://cdn.cloudflare.steamstatic.com/steam/apps';
 
+/**
+ * Where Steam lives, from the registry. Asking means starting `reg.exe`, and the download watcher
+ * asks every second and a half while anything is downloading, so the answer is kept for ten
+ * minutes. Steam does not move while Lumen is running.
+ */
+let rootCache: { custom: string; at: number; root: string | undefined } | undefined;
+const ROOT_TTL = 10 * 60 * 1000;
+
 export async function steamRoot(custom?: string): Promise<string | undefined> {
+  if (rootCache && rootCache.custom === (custom ?? '') && Date.now() - rootCache.at < ROOT_TTL) return rootCache.root;
+  const root = await findSteamRoot(custom);
+  rootCache = { custom: custom ?? '', at: Date.now(), root };
+  return root;
+}
+
+async function findSteamRoot(custom?: string): Promise<string | undefined> {
   if (custom && (await exists(custom))) return custom;
   const fromReg =
     (await regValue('HKCU\\Software\\Valve\\Steam', 'SteamPath')) ??

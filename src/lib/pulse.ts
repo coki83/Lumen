@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { PulseItem, PulseKind } from '../../shared/types';
 import { api } from './api';
 import { isAwake } from './awake';
+import { isAway } from './focus';
 
 /** Reads one of the live lists (news, new releases, world chart) for the vibes card. */
 export function usePulse(kind: PulseKind | undefined) {
@@ -39,6 +40,8 @@ export function useCycle(total: number, size: number, ms = 6000) {
     setPage(0);
     if (pages < 2) return;
     const step = window.setInterval(() => {
+      // Nobody is looking (minimized, or a game is in front): leave the page where it is.
+      if (!isAwake() || isAway()) return;
       setFade(true);
       window.setTimeout(() => { setPage((p) => (p + 1) % pages); setFade(false); }, 420);
     }, ms);

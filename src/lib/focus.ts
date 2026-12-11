@@ -28,7 +28,10 @@ if (typeof window !== 'undefined') {
  * While a game runs Lumen should cost it nothing: every CSS animation stops (see
  * `html[data-away]` in the styles), every video pauses, and controller presses are not Lumen's.
  */
+const awayListeners = new Set<(on: boolean) => void>();
+
 function goAway(on: boolean) {
+  if (away !== on) for (const l of awayListeners) l(on);
   away = on;
   const root = document.documentElement;
   if (on) root.dataset.away = '1';
@@ -57,6 +60,17 @@ export function useAppActive(): boolean {
     setOn(active);
     listeners.add(setOn);
     return () => { listeners.delete(setOn); };
+  }, []);
+  return on;
+}
+
+/** True while a game Lumen started is in front, as state, for work that should stop for the game. */
+export function useAway(): boolean {
+  const [on, setOn] = useState(away);
+  useEffect(() => {
+    setOn(away);
+    awayListeners.add(setOn);
+    return () => { awayListeners.delete(setOn); };
   }, []);
   return on;
 }
