@@ -26,12 +26,6 @@ You will see that blue box the first time. It appears because this build is not 
 
 ### New in {{version}}
 
-- **Updates no longer show the setup pages.** When Lumen installs a new version of itself, the "Choose Installation Options" window with its Next and Finish buttons no longer appears: the new version goes in quietly, where the old one was, and Lumen opens again by itself. Those pages could not be worked with a controller. If Lumen is installed for all users (in Program Files), Windows still shows its own "Do you want to allow this app to make changes" prompt, which no program can answer for you.
-
-### Known limits
-
-- Windows only.
-- A controller's battery only shows when Windows knows it, which in practice means a pad paired over Bluetooth.
-- Unsigned, so the SmartScreen box above.
-
-MIT licensed. Not connected to Valve, Epic, GOG, EA, Ubisoft, Microsoft, Blizzard, Amazon, Nintendo or Sony; their names appear only to say where a game came from. No launcher or console artwork, sounds or code is shipped.
+- **Lumen comes back when you leave a game.** Until now it only came back after games it started itself; after a game started through Steam, Epic, the Xbox app or a small starter program it stayed minimized, and you were left looking at whatever window was behind it. Lumen now follows the game by the folder it is installed in and comes back to the front, in Big Screen if that is where you were, as soon as the game closes.
+- **The hardware monitor an old Lumen left behind is gone.** A November build set up Libre Hardware Monitor to start with Windows, and taking it out of Lumen never took it off your PC. Lumen now stops it and removes it from starting with Windows, once. Because it was set up with administrator rights, Windows may ask once to allow that.
+- **Battery for Xbox controllers on the wireless adapter.** The controller battery only showed for pads paired over Bluetooth. An Xbox controller on its wireless adapter now shows its charge too (in four steps, which is all it reports). A controller on a cable has no battery to show.

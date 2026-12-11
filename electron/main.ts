@@ -12,6 +12,8 @@ import { deals } from './deals';
 import { pulse } from './pulse';
 import { bundledPadVideos } from './padbg';
 import { padBatteries } from './padbattery';
+import { stopWatching, watchGameFolder } from './gamewatch';
+import { clearSensorLeftovers } from './leftovers';
 import { autoUpdates, check as checkUpdate, download as downloadUpdate, holdUpdate, installNow, selfInstalling, updateState, watchForUpdates } from './updater';
 import { drives } from './disk';
 import { steamFacts, steamItems, steamMatch } from './steamstore';
@@ -221,6 +223,8 @@ let awayWasFull = false;
 function setAway(on: boolean) {
   if (away === on) return;
   away = on;
+  // Back in Lumen by hand: whatever game was being watched no longer decides anything.
+  if (!on) stopWatching();
   toPage('app:away', on);
 }
 
@@ -245,11 +249,27 @@ function stepAside(minimize: boolean) {
 /** The game Lumen started has closed: come back, in Big Screen if that is where it was. */
 function comeBackFromGame() {
   const w = live();
-  if (!w) return;
+  if (!w || !away) return;
   if (w.isMinimized()) w.restore(); // the restore handler puts full screen back
+  // Windows does not let a program in the background simply take the front, so Lumen is put on
+  // top for a moment. Without that, the window comes back behind whatever else was open, which is
+  // how a stray window ended up on screen after a game instead of Lumen.
+  w.setAlwaysOnTop(true);
   w.show();
   w.focus();
+  w.moveTop();
+  setTimeout(() => live()?.setAlwaysOnTop(false), 1200);
   setAway(false);
+}
+
+/**
+ * Brings Lumen back when the game in `dir` ends, for launches Lumen cannot follow itself: games
+ * started through their launcher, shortcuts, and starter programs that quit straight away.
+ */
+function comeBackWhenFolderEnds(dir: string | undefined) {
+  watchGameFolder(dir, () => {
+    if (playing === 0) comeBackFromGame();
+  });
 }
 
 let bigScreenOn = false;
@@ -584,7 +604,11 @@ function registerIpc() {
             // A program that is gone within a minute was most likely a starter that opened the real
             // game and left (many games ship one). Coming back then would put Lumen over the game
             // that is just starting, so Lumen stays down and waits to be clicked.
-            if (settings.minimizeOnLaunch !== false && playing === 0 && away && ran > QUICK_EXIT) comeBackFromGame();
+            if (settings.minimizeOnLaunch !== false && playing === 0 && away) {
+              if (ran > QUICK_EXIT) comeBackFromGame();
+              // A starter that handed over to the real game: follow the game by its folder instead.
+              else comeBackWhenFolderEnds(g.installDir || path.dirname(spec.target));
+            }
           });
         }
         child.on('error', () => undefined);
@@ -593,6 +617,10 @@ function registerIpc() {
       await store.updateOverrides(id, { lastPlayed: Date.now(), playCount: (g.overrides.playCount ?? 0) + 1 });
       broadcast(await store.getLibrary());
       stepAside(settings.minimizeOnLaunch !== false);
+      // Lumen started the program itself and hears when it closes; anything else is followed by
+      // the folder it is installed in, so Lumen comes back after Steam, Epic and Xbox games too.
+      const followed = spec.kind === 'exe' && !BY_WINDOWS.test(spec.target) && spec.target.toLowerCase() !== 'explorer.exe';
+      if (settings.minimizeOnLaunch !== false && !followed) comeBackWhenFolderEnds(g.installDir);
       return { ok: true };
     } catch (e: any) {
       return { ok: false, error: whyNot(e, spec.kind === 'exe' ? spec.target : '') };
@@ -761,6 +789,9 @@ app.whenReady().then(async () => {
   );
   await createWindow();
   setGlobal((await store.getSettings()).globalBigScreenKey);
+  // The hardware monitor a 2026-11 build of Lumen set up to start with Windows: stopped and taken
+  // out, once. Later, so it never holds up the window.
+  setTimeout(() => { void clearSensorLeftovers(app.getPath('userData')); }, 8000);
   // Looking for a new version of Lumen. Nothing is downloaded or installed without a click.
   {
     const s = await store.getSettings();
@@ -837,7 +868,7 @@ function setGlobal(accel: string): boolean {
   }
 }
 
-app.on('will-quit', () => { globalShortcut.unregisterAll(); void stopVoice(); });
+app.on('will-quit', () => { globalShortcut.unregisterAll(); stopWatching(); void stopVoice(); });
 
 // The in-app browser (SteamDB, store pages): keep pop-up links inside the same tab, and never let pages
 // in it run with Lumen's own privileges.
