@@ -21,6 +21,7 @@ let inFlight: Promise<PadBattery[]> | undefined;
 // of which is the Bluetooth device that actually holds the charge, so the match is on the name.
 const PS = String.raw`
 $ErrorActionPreference = 'SilentlyContinue'
+$found = @()
 $wanted = 'controller|gamepad|game pad|joystick|dualsense|dualshock|wireless controller|xbox|playstation|nintendo|switch pro|8bitdo|dual ?sense'
 foreach ($d in (Get-PnpDevice -PresentOnly)) {
   $name = [string]$d.FriendlyName
@@ -31,6 +32,24 @@ foreach ($d in (Get-PnpDevice -PresentOnly)) {
   $v = $p.Data
   if ($null -eq $v) { continue }
   Write-Output "$name|$v"
+  $found += $name
+}
+# An Xbox pad on its wireless adapter, and often over Bluetooth too, keeps its charge out of the
+# device store; XInput has it. Four steps only (empty, low, medium, full), and nothing for a pad
+# on a cable or one on AA batteries that XInput cannot see. Asked for only when the device store
+# had nothing for an Xbox pad, so the two never report the same controller twice.
+if (-not ($found -match 'xbox')) {
+  try {
+    Add-Type -Namespace Lumen -Name XIn -MemberDefinition '[StructLayout(LayoutKind.Sequential)] public struct Batt { public byte Type; public byte Level; } [DllImport("xinput1_4.dll")] public static extern int XInputGetBatteryInformation(int user, byte devType, ref Batt info);' -ErrorAction Stop
+    $steps = @(5, 30, 65, 100)
+    for ($u = 0; $u -lt 4; $u++) {
+      $b = New-Object Lumen.XIn+Batt
+      if ([Lumen.XIn]::XInputGetBatteryInformation($u, 0, [ref]$b) -ne 0) { continue }
+      # 2 alkaline, 3 rechargeable; 0 is no pad, 1 is a cable, 255 is unknown
+      if ($b.Type -ne 2 -and $b.Type -ne 3) { continue }
+      Write-Output "Xbox Controller $($u + 1)|$($steps[[Math]::Min(3, $b.Level)])"
+    }
+  } catch {}
 }
 `;
 
