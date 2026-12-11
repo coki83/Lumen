@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAppActive } from './lib/focus';
+import { useAppActive, useAway } from './lib/focus';
 import { useIdle } from './lib/idle';
 import { Screensaver } from './components/Screensaver';
 import { suppressInput } from './lib/gamepad';
@@ -89,7 +89,10 @@ export function App() {
   useEffect(() => api.onToggleBigScreen(toggleBig), []);
 
   // Voice control. Off until it is asked for, and it listens for the wake words only.
-  const voice = useVoice(!!s.voice, s.voiceLaunch !== false, library.games, {
+  // Not while a game is in front: the recogniser keeps the microphone and a core busy, and a word
+  // heard mid-game should not move Lumen's menus or start another game. It starts again on return.
+  const away = useAway();
+  const voice = useVoice(!!s.voice && !away, s.voiceLaunch !== false, library.games, {
     big,
     enterBig,
     exitBig,

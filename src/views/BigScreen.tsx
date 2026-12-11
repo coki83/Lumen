@@ -18,6 +18,7 @@ import { Wallpaper } from '../components/Wallpaper';
 import { usePadWallpaper } from '../lib/padwall';
 import { playSound } from '../lib/sound';
 import { useWeather, weatherIcon } from '../lib/weather';
+import { useWhileVisible } from '../lib/awake';
 import { vibes } from '../lib/vibes';
 import { useCommand } from '../lib/commands';
 import { Achievements, PulseList, useGameInfo } from './Desktop';
@@ -158,13 +159,8 @@ export function BigScreen({ onExit }: { onExit(): void }) {
     api.bigScreenActive?.(true);
     return () => { api.bigScreenActive?.(false); };
   }, []);
-  const [now, setNow] = useState(new Date());
   const gridRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 15000);
-    return () => clearInterval(t);
-  }, []);
 
   // The background that follows the controller, when that is the kind chosen in Appearance.
   const padVideo = usePadWallpaper(settings.background, settings.padVideos, settings.padVideosHideBundled);
@@ -499,7 +495,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
               {downloadShort(downloads[0])}{downloads.length > 1 ? ` +${downloads.length - 1}` : ''}
             </span>
           )}
-          <span className="bs-clock">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+          <Clock />
           <button className="bs-exit icon" onClick={() => setPower(true)} title={t('Power')}><Icon name="power" size={20} /></button>
           <button className="bs-exit" onClick={leave} title={t('Back to the desktop view')}>
             <Icon name="close" size={20} /> <span>{t('Exit')}</span>
@@ -789,4 +785,18 @@ function WideTile({ g, focused, badge, onClick }: { g: Game; focused: boolean; b
       </div>
     </div>
   );
+}
+
+/**
+ * The clock in the corner. It ticks on its own, so the minute changing redraws this one line and
+ * not the whole of Big Screen (it used to re-render every row of games every 15 s, behind a
+ * running game too). Nothing ticks while the window is out of sight; it catches up on return.
+ */
+function Clock() {
+  const [now, setNow] = useState(() => new Date());
+  useWhileVisible(() => setNow((was) => {
+    const d = new Date();
+    return d.getMinutes() === was.getMinutes() && d.getHours() === was.getHours() ? was : d;
+  }), 5000);
+  return <span className="bs-clock">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>;
 }

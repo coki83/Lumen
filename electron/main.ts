@@ -164,6 +164,9 @@ async function createWindow() {
 let playing = 0;
 export const somethingRunning = (): boolean => playing > 0;
 
+/** A launched program that exits sooner than this is taken for a starter, not the game itself. */
+const QUICK_EXIT = 60_000;
+
 /** Targets Windows has to open for us: a program cannot be started from one directly. */
 const BY_WINDOWS = /\.(lnk|url|bat|cmd)$/i;
 
@@ -262,14 +265,14 @@ let dlWas = '';
 async function pollDownloads(force = false) {
   if (!win || win.isDestroyed()) return;
   const settings = await store.getSettings();
-  const lib = await store.getLibrary();
-  const list = await downloads(settings.customPaths?.steam, lib.games.filter((g) => g.installed).map((g) => g.id)).catch(() => []);
+  const installed = await store.installedIds();
+  const list = await downloads(settings.customPaths?.steam, installed).catch(() => []);
   const key = JSON.stringify(list.map((d) => [d.gameId, d.state, d.percent, Math.round((d.bytesPerSecond ?? 0) / 100000)]));
   const was = dlWas;
   // The install box has been answered (or too much time has passed): give the mouse back.
   // The pad is lent to the launcher's own window until its box has been answered: for an install
   // that is when bytes start moving, for an uninstall it is when the game is no longer installed.
-  const gone = padGone ? !lib.games.some((g) => g.id === padGone && g.installed) : false;
+  const gone = padGone ? !installed.includes(padGone) : false;
   if (padWatch && (list.some((d) => d.gameId === padWatch && d.state !== 'starting') || gone || Date.now() > padUntil)) {
     padWatch = null;
     padGone = null;
@@ -296,8 +299,17 @@ async function pollDownloads(force = false) {
   // While something is downloading the bar has to move, so it is read often. With nothing going on
   // there is nothing to show, and looking every few seconds for the rest of the day is work nobody
   // asked for: once a minute is enough, and half a minute while Lumen is the window in front.
-  const idle = live()?.isVisible() && !live()?.isMinimized() ? 30_000 : 60_000;
-  dlTimer = setTimeout(() => pollDownloads(), list.length ? 1500 : idle);
+  //
+  // Only a job that is moving needs the fast read. Steam keeps paused and queued updates in its
+  // list for days, and those used to hold this at every 1.5 s for as long as Lumen was open,
+  // behind games too. A paused or queued row only changes when someone acts on it, and every
+  // install or uninstall path calls pollDownloads(true) when that happens.
+  const front = !!live()?.isVisible() && !live()?.isMinimized() && !away;
+  const idle = front ? 30_000 : 60_000;
+  const moving = list.some((d) => d.state === 'downloading' || d.state === 'installing' || d.state === 'starting');
+  // Behind a game the bar is not on screen, so it is read far less often: the game gets the disk.
+  const busy = moving ? (away ? 10_000 : 1500) : idle;
+  dlTimer = setTimeout(() => pollDownloads(), busy);
 }
 
 function broadcast(state: LibraryState) {
@@ -561,12 +573,18 @@ function registerIpc() {
           child.on('close', done);
           child.on('exit', async () => {
             done();
-            const mins = Math.round((Date.now() - started) / 60000);
-            const cur = (await store.findGame(id))?.overrides.playMinutes ?? 0;
-            await store.updateOverrides(id, { playMinutes: cur + mins });
-            broadcast(await store.getLibrary());
+            const ran = Date.now() - started;
+            const mins = Math.round(ran / 60000);
+            if (mins > 0) {
+              const cur = (await store.findGame(id))?.overrides.playMinutes ?? 0;
+              await store.updateOverrides(id, { playMinutes: cur + mins });
+              broadcast(await store.getLibrary());
+            }
             // Only the last game Lumen started brings it back, and only if it is still out of the way.
-            if (settings.minimizeOnLaunch && playing === 0 && away) comeBackFromGame();
+            // A program that is gone within a minute was most likely a starter that opened the real
+            // game and left (many games ship one). Coming back then would put Lumen over the game
+            // that is just starting, so Lumen stays down and waits to be clicked.
+            if (settings.minimizeOnLaunch !== false && playing === 0 && away && ran > QUICK_EXIT) comeBackFromGame();
           });
         }
         child.on('error', () => undefined);
@@ -749,7 +767,9 @@ app.whenReady().then(async () => {
     watchForUpdates((u) => toPage('update:changed', u), s.autoUpdate !== false, {
       selfInstall: s.autoInstallUpdates !== false,
       // A launcher's own download is as interruptible as a game: neither survives Lumen closing.
-      busy: () => somethingRunning() || lastDownloads().some((d) => d.state === 'downloading')
+      // A game in front counts too, even one started by a stub that has already exited: a restart
+      // would bring Lumen's window up over it.
+      busy: () => somethingRunning() || away || lastDownloads().some((d) => d.state === 'downloading')
     });
   }
   // Tell the UI when the PC wakes so music and wallpapers can resume cleanly.

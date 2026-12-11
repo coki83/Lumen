@@ -1,6 +1,6 @@
 // Animated wallpapers, drawn on a canvas. All original scenes, tinted by the theme's accent.
-import { isAppActive } from '../lib/focus';
-import { useEffect, useRef } from 'react';
+import { useAppActive } from '../lib/focus';
+import { useEffect, useMemo, useRef } from 'react';
 import { useWeather, weatherScene } from '../lib/weather';
 import type { WallpaperId } from '../../shared/types';
 
@@ -360,33 +360,56 @@ export function Wallpaper({ kind: asked, video, still }: { kind: WallpaperId | '
   const w = useWeather(asked === 'weather');
   const kind = asked === 'weather' ? weatherScene(w) : asked;
   const ref = useRef<HTMLCanvasElement>(null);
+  // Lumen in front or not. Behind another window the loop is not merely skipped each frame, it is
+  // not running at all: a requestAnimationFrame that only returns still wakes the page 60 times a
+  // second for nothing.
+  const active = useAppActive();
+  const lastT = useRef(12000);
+  // One scene per kind, kept across focus changes so its stars and drops stay where they were.
+  const scene = useMemo(() => (kind === 'video' ? undefined : SCENES[kind]()), [kind]);
   useEffect(() => {
-    if (kind === 'video') return;
+    if (!scene) return;
     const cv = ref.current!;
     const c = cv.getContext('2d')!;
-    const draw = SCENES[kind]();
+    const draw = scene;
     let raf = 0;
     let last = 0;
+    // The theme colours are read from the styles about once a second, not on every frame:
+    // getComputedStyle can make the browser work out the styles of the whole page again.
+    let accent = rgb(cssVar('--accent'));
+    let bg = cssVar('--bg');
+    let readAt = 0;
+    const paint = (t: number) => draw(c, cv.width, cv.height, t, accent, bg);
     const fit = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       cv.width = cv.clientWidth * dpr;
       cv.height = cv.clientHeight * dpr;
     };
     fit();
-    window.addEventListener('resize', fit);
+    const onResize = () => { fit(); paint(lastT.current); };
+    window.addEventListener('resize', onResize);
     const frame = (t: number) => {
       raf = requestAnimationFrame(frame);
-      if (!isAppActive() || t - last < 33) return; // ~30 fps is plenty, and nothing at all behind a game
+      if (t - last < 33) return; // ~30 fps is plenty
       last = t;
-      draw(c, cv.width, cv.height, t, rgb(cssVar('--accent')), cssVar('--bg'));
+      if (t - readAt > 1000) {
+        readAt = t;
+        accent = rgb(cssVar('--accent'));
+        bg = cssVar('--bg');
+      }
+      lastT.current = t;
+      paint(t);
     };
-    if (still) draw(c, cv.width, cv.height, 12000, rgb(cssVar('--accent')), cssVar('--bg'));
-    else raf = requestAnimationFrame(frame);
+    if (still) paint(12000);
+    else {
+      paint(lastT.current); // resizing the canvas cleared it: put the last picture back at once
+      if (active) raf = requestAnimationFrame(frame);
+    }
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', fit);
+      window.removeEventListener('resize', onResize);
     };
-  }, [kind, still]);
+  }, [scene, still, active]);
   if (kind === 'video') return video ? <video className="wallpaper" src={video} autoPlay muted loop playsInline /> : null;
   return <canvas ref={ref} className="wallpaper" />;
 }

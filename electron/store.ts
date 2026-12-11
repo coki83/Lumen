@@ -147,6 +147,15 @@ export async function getLibrary(): Promise<LibraryState> {
   return { games: compose(l), categories: l.categories, lastScan: l.lastScan, reports: l.reports };
 }
 
+/**
+ * Ids of the games that are on this PC, without building the whole library. The download watcher
+ * needs only this, and it asks every second and a half while something downloads.
+ */
+export async function installedIds(): Promise<string[]> {
+  const l = await loadLib();
+  return [...l.installed, ...Object.keys(l.manual)];
+}
+
 export async function applyScan(found: ScannedGame[], ownedFound: ScannedGame[], reports: ScanReport[]): Promise<LibraryState> {
   const l = await loadLib();
   const now = Date.now();

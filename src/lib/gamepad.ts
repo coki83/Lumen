@@ -103,6 +103,14 @@ export function usePad(onAction: (a: PadAction) => void, enabled = true, onConne
         wasConnected = any;
         conn.current?.(any);
       }
+      // No controller at all: nothing to read, so look four times a second instead of on every
+      // frame. A pad that is switched on is picked up within a quarter of a second; the keyboard
+      // has its own listener below and does not depend on this loop.
+      if (!any) {
+        held.clear();
+        nap = window.setTimeout(() => { nap = 0; raf = requestAnimationFrame(poll); }, 250);
+        return;
+      }
       const now = performance.now();
       if (first) {
         first = false;
