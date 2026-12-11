@@ -297,7 +297,7 @@ And Big Screen in Minimal:
 - Your own collections, favorites, hidden games, notes and display names
 - Per-game cover, background and logo from a file, a URL, or SteamGridDB search
 - Big Screen: horizontal rows or a vertical grid, card size (Medium, Large, Huge), choose and reorder home rows, start in Big Screen. Mouse wheel and touchpad scroll work too (Shift+wheel moves sideways)
-- Start with Windows, minimize when a game starts
+- Start with Windows, minimize when a game starts (in Big Screen too). While a game runs Lumen draws nothing, plays nothing and ignores the controller, so it costs the game nothing; it comes back, full screen if it was, when a game it started directly closes
 
 ### Artwork
 

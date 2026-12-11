@@ -516,6 +516,8 @@ export interface LumenApi {
   onUpdate(cb: (state: UpdateState) => void): () => void;
   onLibraryChanged(cb: (state: LibraryState) => void): () => void;
   onToggleBigScreen(cb: () => void): () => void;
+  /** True while a game Lumen started is in front, false once Lumen is the window in front again. */
+  onAway(cb: (on: boolean) => void): () => void;
 }
 
 export interface CouchStatus {

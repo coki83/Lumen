@@ -40,6 +40,11 @@ const api: LumenApi = {
     ipcRenderer.on('app:toggleBigScreen', h);
     return () => ipcRenderer.removeListener('app:toggleBigScreen', h);
   },
+  onAway: (cb) => {
+    const h = (_e: unknown, on: boolean) => cb(on);
+    ipcRenderer.on('app:away', h);
+    return () => ipcRenderer.removeListener('app:away', h);
+  },
   setFullscreen: (on) => ipcRenderer.invoke('window:fullscreen', on),
   weather: (f) => ipcRenderer.invoke('weather', f),
   drives: (r) => ipcRenderer.invoke('sys:drives', r),

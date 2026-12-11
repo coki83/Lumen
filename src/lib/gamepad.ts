@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_KEYS, DEFAULT_PAD } from '../../shared/bindings';
 import { api } from './api';
 import { isAwake } from './awake';
+import { isAway } from './focus';
 
 export type PadAction = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'start' | 'select';
 
@@ -71,7 +72,17 @@ export function usePad(onAction: (a: PadAction) => void, enabled = true, onConne
     let wasConnected = false;
     let first = true; // buttons already held when this opens (e.g. the one that opened it) don't count
 
+    let nap = 0;
     const poll = () => {
+      // A game Lumen started is in front: the controller is the game's. Look four times a second
+      // instead of every frame and act on nothing. Whatever is still held when Lumen comes back
+      // counts as already pressed, so it does not fire.
+      if (isAway()) {
+        held.clear();
+        first = true;
+        nap = window.setTimeout(() => { nap = 0; raf = requestAnimationFrame(poll); }, 250);
+        return;
+      }
       const pads = navigator.getGamepads?.() ?? [];
       const active = new Set<PadAction>();
       let any = false;
@@ -131,6 +142,7 @@ export function usePad(onAction: (a: PadAction) => void, enabled = true, onConne
     window.addEventListener('keydown', onKey);
     return () => {
       cancelAnimationFrame(raf);
+      if (nap) clearTimeout(nap);
       window.removeEventListener('keydown', onKey);
     };
   }, [enabled]);

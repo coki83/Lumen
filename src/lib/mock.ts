@@ -261,6 +261,7 @@ export function createMockApi(): LumenApi {
       ];
     },
     onToggleBigScreen: () => () => undefined,
+    onAway: () => () => undefined,
     setFullscreen: async (on) => {
       try { on ? await document.documentElement.requestFullscreen() : await document.exitFullscreen(); } catch {}
     },
