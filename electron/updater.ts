@@ -193,8 +193,11 @@ export function holdUpdate(): UpdateState {
 /** Closes Lumen and runs the installer. Windows reopens Lumen when it is done. */
 export function installNow(): void {
   if (state.phase !== 'ready') return;
-  // isSilent false so the installer's own progress is visible; isForceRunAfter brings Lumen back.
-  setImmediate(() => updater().quitAndInstall(false, true));
+  // Silent, so none of the setup pages ("Choose Installation Options", Next, Finish) appear: they
+  // cannot be worked with a controller, and an update has nothing to ask. The installer keeps the
+  // install where it is (all users or just this one), and isForceRunAfter brings Lumen back.
+  // An install for all users still gets Windows' own UAC prompt; no program can answer that.
+  setImmediate(() => updater().quitAndInstall(true, true));
 }
 
 /** Release notes arrive as HTML or as a list of releases; the UI wants a short piece of text. */
