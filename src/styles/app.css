@@ -8,6 +8,9 @@
 :root[data-scheme='light'] { color-scheme: light; }
 :root[data-density='compact'] { --pad: 16px; --gap: 12px; }
 :root[data-motion='reduce'] *, :root[data-motion='reduce'] *::before { transition: none !important; animation: none !important; }
+/* A game is running in front of Lumen: hold every animation where it is, so Lumen draws nothing
+   while the game needs the GPU. Paused, not removed, so nothing jumps when Lumen comes back. */
+:root[data-away] *, :root[data-away] *::before, :root[data-away] *::after { animation-play-state: paused !important; }
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }

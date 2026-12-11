@@ -26,24 +26,9 @@ You will see that blue box the first time. It appears because this build is not 
 
 ### New in {{version}}
 
-- **RecompLauncher games show up in Lumen.** Everything you installed with it appears on the Emulation tab beside Quiver's games, with its artwork, and Play starts it directly.
-- **Recomps you unpacked yourself are found too**, anywhere on any drive, by the manifest a recomp ships or by the program's own name. It is bounded and it can be switched off in Settings → Library.
-
-- **Lumen keeps itself up to date, without being asked.** It finds a new version, downloads it and restarts into it on its own, after a twenty second countdown with a **Not now** button. A game you started from Lumen is never closed for an update, and neither is a launcher part way through a download: the new version waits and goes in when you next close Lumen. Settings → General has a switch for it, and with the switch off the download and the install are two buttons as before. Only the installed copy can replace itself; the portable exe and the zip have nothing to install into.
-- **A 3D tile style.** Game artwork can be a card you turn: it faces your pointer, the picture drifts behind the glass as it moves, and on a controller the game you are on turns by itself. Settings → Library → Tile style → 3D.
-- **A background that follows your controller**, with a set that comes with Lumen for PlayStation and Xbox, and room for your own videos per make.
-- **New to the library** and **Single player**, in the sidebar and as Big Screen tabs.
-- **The on-screen keyboard works in the desktop window too**, on the controller's Y button, so a pad can search without a keyboard on the desk.
-- **No temperature readings and no background polling.** The CPU, graphics card, motherboard and drive temperatures are gone, with the code that read them. What Lumen still checks, such as drive space, the weather and a controller's charge, it checks only while you are looking at it.
-- A shorter README, with everything that was in it kept in MANUAL.md.
-- Fixed: a game whose program Windows could not open said it had started anyway. Lumen counted a session, wrote "last played" and told you nothing, so a recomp that had been moved or renamed looked like a Lumen fault. A launch that Windows refuses now says so, in words, and names the file it tried.
-- Fixed: a game pointed at a shortcut, an internet shortcut or a .bat file could never start, because those are not programs. Windows opens them now.
-- The game panel shows **which program Play runs**, under the install folder, for any game Lumen starts directly.
-- RecompLauncher's library is read more forgivingly: the game's folder and its program are looked for under every name that launcher family uses, so a game does not quietly fall back to the largest file in its folder.
-- Fixed: one game from a launcher this copy of Lumen did not know about, which can happen after going back to an older version, blanked the screen with "Something went wrong on this screen". It now shows as a plain grey tile and nothing else is affected.
-- Fixed: the line between rows did not move in Big Screen unless you had scrolled down to a row below the first one. Every line breathes now, each offset from the one above.
-- Fixed: the Big Screen intro and the GG outro did not animate on a PC with Windows' animation effects turned off. Lumen's own Reduce motion switch decides now.
-- Fixed: starting Lumen again while it was closing could show "A JavaScript error occurred in the main process".
+- Fixed: starting a game could leave Lumen on top of it, and the game ran slowly underneath. Big Screen stayed full screen behind the game, and Windows does not always let a new game take the front from a full-screen window. Lumen now always steps aside when a game starts, in Big Screen too: it lets go of the front, minimizes (Settings → General → "Minimize Lumen when a game starts", on by default), and nothing in it may pull itself forward while the game is running.
+- **Lumen goes quiet while you play.** Every animation stops where it is, videos pause, the moving background draws nothing, and the controller belongs to the game, so a button pressed in the game can no longer move around Lumen's menus behind it.
+- When a game Lumen started directly closes, Lumen comes back, and in Big Screen it comes back full screen. Games started through Steam, Epic and the other launchers do not tell Lumen when they close, so for those Lumen waits in the taskbar until you open it.
 
 ### Known limits
 

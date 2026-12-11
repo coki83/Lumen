@@ -132,6 +132,14 @@ async function createWindow() {
   });
   // Nothing may reach the window once it has gone; see live().
   win.on('closed', () => { win = undefined; });
+  // Lumen is in front again (restored, clicked, alt-tabbed to): it may wake up.
+  win.on('focus', () => setAway(false));
+  // However Lumen is brought back (the taskbar, alt-tab, a game closing), Big Screen comes back full screen.
+  win.on('restore', () => {
+    const w = live();
+    if (w && awayWasFull && !w.isFullScreen()) w.setFullScreen(true);
+    awayWasFull = false;
+  });
   // F11 always toggles full screen, so the window can never get stuck.
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type === 'keyDown' && input.key === 'F11') {
@@ -173,18 +181,72 @@ function whyNot(e: any, target: string): string {
   return `${file}: ${String(e?.message ?? e)}`;
 }
 
+/** Pending pulls to the front, so a game that starts can cancel them all. */
+let grabs: NodeJS.Timeout[] = [];
+
 /** After handing an install to a launcher, bring Lumen back to the front so it stays the thing you look at. */
 function keepFocus() {
+  dropGrabs();
   const grab = () => {
     const w = live();
-    if (!w) return;
+    if (!w || away) return; // a game is in front: never pull Lumen over it
     if (w.isMinimized()) w.restore();
     w.setAlwaysOnTop(true);
     w.show();
     w.focus();
     setTimeout(() => live()?.setAlwaysOnTop(false), 1200);
   };
-  for (const ms of [400, 1500, 3500, 6000]) setTimeout(grab, ms);
+  grabs = [400, 1500, 3500, 6000].map((ms) => setTimeout(grab, ms));
+}
+
+function dropGrabs() {
+  for (const t of grabs) clearTimeout(t);
+  grabs = [];
+}
+
+/**
+ * True from the moment a game starts until Lumen is the window in front again. While it is set,
+ * nothing in Lumen may come to the front on its own, and the page goes quiet: no controller
+ * input, no animation, no video. A game that kept Lumen over it, or shared the GPU with Lumen's
+ * moving background, is exactly what Coki saw on 2026-12-11 ("the launcher stays on top and the
+ * game lags").
+ */
+let away = false;
+/** Whether Lumen was full screen (Big Screen) when it stepped aside, so it comes back the same way. */
+let awayWasFull = false;
+
+function setAway(on: boolean) {
+  if (away === on) return;
+  away = on;
+  toPage('app:away', on);
+}
+
+/**
+ * A game has started: get out of its way. Big Screen used to stay full screen behind the game
+ * (only a normal window was minimized), and Windows does not always let a newly started game take
+ * the front from a full-screen window, so Lumen could stay on top while the game ran under it.
+ * Now it always lets go: no always-on-top, no pending pulls, and minimized when that is asked for
+ * (it is, by default), full screen or not.
+ */
+function stepAside(minimize: boolean) {
+  dropGrabs();
+  const w = live();
+  if (!w) return;
+  setAway(true);
+  w.setAlwaysOnTop(false);
+  if (!minimize) return;
+  awayWasFull = w.isFullScreen();
+  w.minimize();
+}
+
+/** The game Lumen started has closed: come back, in Big Screen if that is where it was. */
+function comeBackFromGame() {
+  const w = live();
+  if (!w) return;
+  if (w.isMinimized()) w.restore(); // the restore handler puts full screen back
+  w.show();
+  w.focus();
+  setAway(false);
 }
 
 let bigScreenOn = false;
@@ -494,13 +556,17 @@ function registerIpc() {
         // Direct launches let us time the session. Launcher-owned games (URLs) only record the launch.
         if (spec.target.toLowerCase() !== 'explorer.exe') {
           playing++;
-          child.on('close', () => { playing = Math.max(0, playing - 1); });
+          let counted = true;
+          const done = () => { if (counted) { counted = false; playing = Math.max(0, playing - 1); } };
+          child.on('close', done);
           child.on('exit', async () => {
+            done();
             const mins = Math.round((Date.now() - started) / 60000);
             const cur = (await store.findGame(id))?.overrides.playMinutes ?? 0;
             await store.updateOverrides(id, { playMinutes: cur + mins });
             broadcast(await store.getLibrary());
-            if (settings.minimizeOnLaunch) live()?.restore();
+            // Only the last game Lumen started brings it back, and only if it is still out of the way.
+            if (settings.minimizeOnLaunch && playing === 0 && away) comeBackFromGame();
           });
         }
         child.on('error', () => undefined);
@@ -508,7 +574,7 @@ function registerIpc() {
       }
       await store.updateOverrides(id, { lastPlayed: Date.now(), playCount: (g.overrides.playCount ?? 0) + 1 });
       broadcast(await store.getLibrary());
-      if (settings.minimizeOnLaunch && !live()?.isFullScreen()) live()?.minimize();
+      stepAside(settings.minimizeOnLaunch !== false);
       return { ok: true };
     } catch (e: any) {
       return { ok: false, error: whyNot(e, spec.kind === 'exe' ? spec.target : '') };
