@@ -17,7 +17,8 @@ them. It does not replace them, copy their games or touch their files; it reads 
 your PC and gets out of the way when a game starts.
 
 - **Rows that find things for you.** New to the library, Single player, Recently played, Favorites,
-  each launcher and your own collections, in the sidebar and on the TV.
+  genre tabs that fill themselves (Racing, Shooter, Adventure...), each launcher and tabs of your own,
+  in the sidebar and on the TV.
 - **One library.** Installed games and, where the store allows it, the games you own but have not
   installed, with an Install button that does the download for you and shows the progress in Lumen.
 - **Two ways to use it.** A desktop window with a sidebar, shelves, search and a page per game. And

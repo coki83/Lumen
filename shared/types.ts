@@ -47,6 +47,8 @@ export interface ScannedGame {
   controller?: PadSupport;
   /** Single player, multiplayer, co-op. Missing means not known yet. */
   modes?: PlayModes;
+  /** Genres found from the Steam store's tags, strongest first. Missing means not looked up yet; empty means looked up, nothing fitted. */
+  genres?: string[];
 }
 
 export type PadSupport = 'full' | 'partial' | 'none';
@@ -69,6 +71,8 @@ export interface GameOverrides {
   favorite?: boolean;
   hidden?: boolean;
   categories?: string[];
+  /** The player's own choice of genre tabs for this game. When set it replaces the detected ones. */
+  genres?: string[];
   lastPlayed?: number;
   playCount?: number;
   playMinutes?: number;
@@ -287,6 +291,12 @@ export interface Settings {
   /** Big Screen tabs: order and hidden tabs. */
   bigTabs?: string[];
   bigTabsHidden?: string[];
+  /** Sort games into genre tabs by themselves (from the Steam store's tags). Default on. */
+  genreTabs?: boolean;
+  /** The player's own names for genre tabs, by genre id ("Racing" → "Car games"). */
+  genreNames?: Record<string, string>;
+  /** Genre tabs the player switched off. */
+  genresHidden?: string[];
   minimizeOnLaunch: boolean;
   bigScreenLayout: 'rows' | 'grid';
   bigScreenCardSize?: 'medium' | 'large' | 'huge';
@@ -456,6 +466,7 @@ export interface LumenApi {
   addManualGame(input: { title: string; exe: string; args?: string; cwd?: string }): Promise<Game>;
   removeGame(id: string): Promise<void>;
   setCategories(categories: string[]): Promise<void>;
+  renameCategory(from: string, to: string): Promise<void>;
   getSettings(): Promise<Settings>;
   saveSettings(patch: Partial<Settings>): Promise<Settings>;
   pickFile(kind: 'image' | 'exe' | 'audio' | 'video'): Promise<string | undefined>;

@@ -9,7 +9,9 @@ import { api } from '../lib/api';
 import { Battery } from '../components/Battery';
 import { usePad, usePadInfo, type PadAction } from '../lib/gamepad';
 import { BIG_TABS } from '../lib/nav';
-import { artOf, lastPlayedOf, minutesOf, mostPlayed, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer } from '../lib/library';
+import { artOf, lastPlayedOf, minutesOf, mostPlayed, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer, genreTabs, genreName, genresOf, toggleGenre, toggleCategory } from '../lib/library';
+import { GENRES } from '../../shared/genres';
+import { AddGame } from './AddGame';
 import { SOURCES, SOURCE_ORDER, isEmulation, sourceInfo } from '../lib/sources';
 import { downloadLabel, downloadShort, downloadWaiting, useLumen } from '../lib/store';
 import { THEMES } from '../lib/themes';
@@ -25,7 +27,7 @@ import { Achievements, PulseList, useGameInfo } from './Desktop';
 import { t } from '../lib/i18n';
 import { SettingsPanel } from './Settings';
 
-const ALL_TABS = ['Home', 'Controller', 'New', 'Single', 'Emulation', 'Library', 'Favorites'] as const;
+const ALL_TABS = ['Home', 'Controller', 'New', 'Single', 'Genres', 'Emulation', 'Library', 'Favorites'] as const;
 type Tab = (typeof ALL_TABS)[number];
 interface Row { id: string; name: string; games: Game[]; note?: string; icon?: string; why?: string; head?: string; label?: string }
 
@@ -71,7 +73,13 @@ function useIdleCursor(idleMs = 2500) {
 }
 
 export function BigScreen({ onExit }: { onExit(): void }) {
-  const { library, settings, downloads, launch, update, uninstall, scan, saveSettings, scanning } = useLumen();
+  const { library, settings, downloads, launch, update, uninstall, scan, saveSettings, scanning, setCategories } = useLumen();
+  // Adding a game (install one you own, or add one on this PC) opens the same window as the desktop's.
+  const [adding, setAdding] = useState(false);
+  // The list of tabs a game can be ticked into, opened from its page. The number is the focused line.
+  const [tabPick, setTabPick] = useState<number | null>(null);
+  // A new tab's name, typed on the on-screen keyboard from that list.
+  const [newTab, setNewTab] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('Home');
   const [pos, setPos] = useState({ r: 0, c: 0 });
   const [detail, setDetail] = useState<string | null>(null);
@@ -189,7 +197,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
     () => (settings.vibesStyle === 'hidden' ? null : vibes(weather, visible, 12, 0, settings.vibesMood ?? 'auto')),
     [settings.vibesStyle, settings.vibesMood, visible, weather]
   );
-  const rows: Row[] = useMemo(() => {
+  const homeRows: Row[] = useMemo(() => {
     const out: Row[] = [];
     for (const id of settings.bigScreenRows) {
       if (id === 'recent') out.push({ id, name: t('Continue playing'), games: recentGames(visible, 20) });
@@ -197,6 +205,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
       if (id === 'favorites') out.push({ id, name: t('Favorites'), games: sortGames(visible.filter((g) => g.overrides.favorite), 'title') });
       if (id === 'all') out.push({ id, name: t('All games'), games: sortGames(visible, 'playtime') });
       if (id === 'added') out.push({ id, name: t('Recently added'), games: sortGames(visible, 'added').slice(0, 20) });
+      if (id === 'genres') for (const g of genreTabs(visible, settings)) out.push({ id: `g:${g.id}`, name: g.name, games: sortGames(g.games, 'playtime') });
       if (id === 'collections') for (const c of library.categories) out.push({ id: `c:${c}`, name: c, games: sortGames(visible.filter((g) => g.overrides.categories?.includes(c)), 'title') });
       if (id === 'sources') for (const s of SOURCE_ORDER) out.push({ id: `s:${s}`, name: sourceInfo(s).name, games: sortGames(visible.filter((g) => g.source === s), 'title') });
     }
@@ -205,7 +214,14 @@ export function BigScreen({ onExit }: { onExit(): void }) {
     // their own, so they stay on the card alone.
     if (mood && mood.games.length && filled.length) filled.splice(1, 0, { id: 'vibes', name: t('{label} picks', { label: mood.label }), head: mood.title, games: mood.games, note: mood.text, why: `Today's picks: ${mood.why.toLowerCase()}.`, icon: mood.icon ?? (weather ? weatherIcon(weather) : 'sparkle'), label: mood.label });
     return filled.length ? filled : [{ id: 'all', name: t('All games'), games: sortGames(visible, 'title') }];
-  }, [settings.bigScreenRows, mood, visible, library.categories, weather]);
+  }, [settings.bigScreenRows, mood, visible, library.categories, weather, settings.genreTabs, settings.genreNames, settings.genresHidden]);
+
+  // The Genres tab: a row for every genre tab, then one for each of the player's own tabs.
+  const genreRows: Row[] = useMemo(() => {
+    const out: Row[] = genreTabs(visible, settings).map((g) => ({ id: `g:${g.id}`, name: g.name, games: sortGames(g.games, 'playtime') }));
+    for (const c of library.categories) out.push({ id: `c:${c}`, name: c, games: sortGames(visible.filter((g) => g.overrides.categories?.includes(c)), 'playtime') });
+    return out.filter((r) => r.games.length);
+  }, [visible, library.categories, settings.genreTabs, settings.genreNames, settings.genresHidden]);
 
   const gridGames = useMemo(() => {
     if (tab === 'Favorites') return sortGames(visible.filter((g) => g.overrides.favorite), 'title');
@@ -221,10 +237,13 @@ export function BigScreen({ onExit }: { onExit(): void }) {
     // Quiver Launcher's games: ports, recompilations and fan projects, the console ones among them.
     if (tab === 'Emulation') return sortGames(visible.filter((g) => isEmulation(g.source)), 'playtime');
     if (tab === 'Home') return [...recentGames(visible, 100), ...sortGames(visible.filter((g) => !lastPlayedOf(g)), 'playtime')];
+    if (tab === 'Genres') return [];
     return sortGames(visible, 'playtime');
   }, [tab, visible]);
 
-  const useGrid = tab !== 'Home' || settings.bigScreenLayout === 'grid';
+  const rows = tab === 'Genres' ? genreRows : homeRows;
+  // Genres is always rows, one per tab: a grid of everything would lose which tab a game is in.
+  const useGrid = tab === 'Genres' ? !genreRows.length : tab !== 'Home' || settings.bigScreenLayout === 'grid';
   const shape = settings.cardShape ?? 'portrait';
   const ratio = shape === 'landscape' ? 0.5625 : shape === 'square' ? 1 : 1.5;
   // How many cards fit across a row, for the "centered" and "page by page" row scrolling.
@@ -283,6 +302,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
       { label: g.installed ? t('Play') : t('Install'), kind: 'primary', icon: g.installed ? <Icon name="play" fill size={22} /> : undefined, run: () => { launch(g); } },
       { label: g.overrides.favorite ? t('Unfavorite') : t('Favorite'), icon: <Icon name="star" fill={g.overrides.favorite} size={22} />, run: () => { update(g.id, { favorite: !g.overrides.favorite }); } }
     ];
+    list.push({ label: t('Tabs'), icon: <Icon name="tag" size={22} />, run: () => setTabPick(0) });
     if (g.installed) list.push({ label: t('Uninstall'), icon: <Icon name="trash" size={22} />, run: () => { setConfirmRemove(true); setDetailBtn(0); } });
     list.push({ label: t('Back'), run: () => setDetail(null) });
     return list;
@@ -324,6 +344,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
     lastPlayed
       ? { icon: 'play', sec: '', label: t('Resume {game}', { game: titleOf(lastPlayed) }), run: () => { setMenu(false); launch(lastPlayed); } }
       : { icon: 'chevronLeft', sec: '', label: t('Close menu'), run: () => setMenu(false) },
+    { icon: 'plus', sec: t('Library'), label: t('Add a game…'), run: () => { setMenu(false); setAdding(true); } },
     { icon: 'refresh', sec: t('Library'), label: scanning ? t('Scanning…') : t('Scan launchers'), run: () => scan() },
     { icon: 'eyeOff', sec: t('Library'), label: t('Not installed: {state}', { state: settings.showUninstalled ? t('Shown') : t('Hidden') }), run: () => saveSettings({ showUninstalled: !settings.showUninstalled }), cycle: true },
     { icon: 'shelves', sec: t('Look'), label: t('Scrolling: {mode}', { mode: settings.bigScreenLayout === 'rows' ? t('Horizontal rows') : t('Vertical grid') }), run: () => saveSettings({ bigScreenLayout: settings.bigScreenLayout === 'rows' ? 'grid' : 'rows' }), cycle: true },
@@ -337,6 +358,39 @@ export function BigScreen({ onExit }: { onExit(): void }) {
     { icon: 'monitor', sec: t('System'), label: t('Exit Big Screen'), run: () => leave() },
   ];
 
+  // Every tab a game can be in: the genre tabs (the hidden ones only if the game is in them) and the player's own.
+  const tabItems = useMemo(() => {
+    const g = detailGame;
+    if (!g) return [] as { key: string; label: string; on: boolean; kind: 'genre' | 'own' }[];
+    const mine = genresOf(g);
+    const genres = settings.genreTabs === false ? [] : GENRES.filter((id) => !(settings.genresHidden ?? []).includes(id) || mine.includes(id));
+    return [
+      ...genres.map((id) => ({ key: id, label: genreName(id, settings), on: mine.includes(id), kind: 'genre' as const })),
+      ...library.categories.map((c) => ({ key: c, label: c, on: !!g.overrides.categories?.includes(c), kind: 'own' as const }))
+    ];
+  }, [detailGame, settings, library.categories]);
+  const pickTab = (i: number) => {
+    const g = detailGame;
+    if (!g) return;
+    if (i >= tabItems.length) { setNewTab(''); playSound('select'); return; }
+    const it = tabItems[i];
+    playSound('select');
+    if (it.kind === 'genre') update(g.id, { genres: toggleGenre(g, it.key) });
+    else update(g.id, { categories: toggleCategory(g, it.key) });
+  };
+  const [tabKeys, tabKeysView] = useKeyboard((fn) => setNewTab((v) => fn(v ?? '')), () => setNewTab(null), newTab !== null);
+  const addNewTab = async () => {
+    const name = (newTab ?? '').trim();
+    setNewTab(null);
+    if (!name || !detailGame) return;
+    if (!library.categories.includes(name)) await setCategories([...library.categories, name]);
+    await update(detailGame.id, { categories: [...(detailGame.overrides.categories ?? []).filter((c) => c !== name), name] });
+  };
+  useEffect(() => { if (!detail) { setTabPick(null); setNewTab(null); } }, [detail]);
+  useEffect(() => {
+    if (tabPick !== null) document.querySelector('.bs-tabpick .bs-menu-item.focused')?.scrollIntoView({ block: 'nearest' });
+  }, [tabPick]);
+
   const clampRow = (r: number, c: number) => {
     const rr = Math.max(0, Math.min(rows.length - 1, r));
     return { r: rr, c: Math.max(0, Math.min(rows[rr].games.length - 1, c)) };
@@ -346,7 +400,20 @@ export function BigScreen({ onExit }: { onExit(): void }) {
     wakeHints.current();
     if (leaving) return;
     if (power) return; // the power menu handles its own input
-    if (allSettings) return; // the settings window takes the controller itself
+    if (allSettings || adding) return; // those windows take the controller themselves
+    if (newTab !== null) {
+      if (a === 'y' || a === 'start') { addNewTab(); return; }
+      tabKeys.action(a);
+      return;
+    }
+    if (tabPick !== null) {
+      const n = tabItems.length + 1; // the last line makes a new tab
+      if (a === 'up') { setTabPick((i) => ((i ?? 0) + n - 1) % n); playSound('move'); }
+      else if (a === 'down') { setTabPick((i) => ((i ?? 0) + 1) % n); playSound('move'); }
+      else if (a === 'a') pickTab(tabPick);
+      else if (a === 'b') { setTabPick(null); playSound('back'); }
+      return;
+    }
     if (['up', 'down', 'left', 'right'].includes(a)) playSound('move');
     else if (a === 'a' || a === 'x') playSound('select');
     else if (a === 'b') playSound('back');
@@ -503,7 +570,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
         </div>
       </header>
 
-      {!useGrid && mood && (
+      {!useGrid && tab === 'Home' && mood && (
         <aside className={`bs-vibes v-${settings.vibesStyle ?? 'panel'} ${mood.online ? 'live' : ''}`} style={vibesArt ? ({ ['--vibes-art' as string]: `url("${vibesArt}")` } as CSSProperties) : undefined}>
           <span className="eyebrow"><Icon name={mood.icon ?? (weather ? weatherIcon(weather) : 'sparkle')} size={18} /> {mood.label}</span>
           <h3>{mood.title}</h3>
@@ -576,6 +643,8 @@ export function BigScreen({ onExit }: { onExit(): void }) {
               ? <p className="muted bs-none">{t('Nothing marked single player yet. Lumen fills this in from the Steam store after a scan.')}</p>
               : tab === 'New'
               ? <p className="muted bs-none">{t('Nothing added lately. Games show up here when a scan finds something new.')}</p>
+              : tab === 'Genres'
+              ? <p className="muted bs-none">{t('No genre tabs yet. Lumen sorts games into genres from the Steam store after a scan. Open a game and choose Tabs to place it yourself.')}</p>
               : tab === 'Emulation'
               ? <p className="muted bs-none">{t('Nothing from Quiver Launcher yet. Install a game in Quiver, then scan again. If Quiver keeps its data in an unusual place, set that folder in Settings, Library.')}</p>
               : <p className="muted bs-none">{t('Nothing here yet. Press {y} on a game to favorite it.', { y: 'Y' })}</p>
@@ -685,6 +754,40 @@ export function BigScreen({ onExit }: { onExit(): void }) {
         </div>
       )}
 
+      {tabPick !== null && detailGame && (
+        <div className="bs-menu-backdrop" onClick={() => setTabPick(null)}>
+          <div className="bs-menu bs-tabpick" onClick={(e) => e.stopPropagation()}>
+            <h2>{t('Tabs for {game}', { game: titleOf(detailGame) })}</h2>
+            {tabItems.map((it, i) => (
+              <div key={`${it.kind}:${it.key}`} className="bs-menu-row">
+                {it.kind !== tabItems[i - 1]?.kind && <div className="bs-menu-sec">{it.kind === 'genre' ? t('Genres') : t('Your own tabs')}</div>}
+                <button className={`bs-menu-item ${i === tabPick ? 'focused' : ''} ${it.on ? 'ticked' : ''}`} onMouseEnter={() => setTabPick(i)} onClick={() => pickTab(i)}>
+                  <span className="tick">{it.on ? '✓' : ''}</span><span>{it.label}</span>
+                </button>
+              </div>
+            ))}
+            <div className="bs-menu-row">
+              <button className={`bs-menu-item ${tabPick === tabItems.length ? 'focused' : ''}`} onMouseEnter={() => setTabPick(tabItems.length)} onClick={() => pickTab(tabItems.length)}>
+                <Icon name="plus" size={22} /><span>{t('New tab…')}</span>
+              </button>
+            </div>
+            <p className="muted small"><b className="bs-hint-btn">A</b> {t('Tick or untick')} · <b className="bs-hint-btn">B</b> {t('Done')}</p>
+          </div>
+        </div>
+      )}
+      {newTab !== null && (
+        <div className="bs-search">
+          <div className="bs-search-box">
+            <Icon name="tag" size={26} />
+            <span className="bs-search-text">{newTab || <em>{t('Name the new tab')}</em>}</span>
+          </div>
+          {tabKeysView}
+          <div className="bs-search-hints">
+            <span><b className="bs-hint-btn">A</b> {t('Type')}</span><span><b className="bs-hint-btn">X</b> {t('Delete')}</span>
+            <span><b className="bs-hint-btn">Y</b> / <b className="bs-hint-btn">Start</b> {t('Make the tab')}</span><span><b className="bs-hint-btn">B</b> {t('Cancel')}</span>
+          </div>
+        </div>
+      )}
       {power && <PowerMenu big onClose={() => setPower(false)} onExitBig={leave} />}
       {menu && (
         <div className="bs-menu-backdrop" onClick={() => setMenu(false)}>
@@ -704,6 +807,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
         </div>
       )}
     </div>
+    {adding && <AddGame onClose={() => setAdding(false)} />}
     {allSettings && <div className={`bs-settings ${settingsOut ? 'out' : ''}`}><SettingsPanel onClose={closeSettings} tv /></div>}
     </>
   );

@@ -21,6 +21,7 @@ interface Ctx {
   update(id: string, patch: GameOverrides): Promise<void>;
   saveSettings(patch: Partial<Settings>): Promise<void>;
   setCategories(c: string[]): Promise<void>;
+  renameCategory(from: string, to: string): Promise<void>;
 }
 
 const LAUNCHER_WORDS: Record<string, string> = { steam: 'Steam', epic: 'Epic', gog: 'GOG Galaxy', ea: 'The EA app', ubisoft: 'Ubisoft Connect', xbox: 'The Xbox app', battlenet: 'Battle.net', amazon: 'Amazon Games' };
@@ -135,6 +136,10 @@ export function LumenProvider({ children }: { children: ReactNode }) {
       },
       setCategories: async (c) => {
         await api.setCategories(c);
+        setLibrary(await api.getLibrary());
+      },
+      renameCategory: async (from, to) => {
+        await api.renameCategory(from, to);
         setLibrary(await api.getLibrary());
       }
     };

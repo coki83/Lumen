@@ -19,10 +19,12 @@ import { Icon, Logo } from '../components/Icon';
 import { Drives, driveCounts } from '../components/Drives';
 import { Modal, Segmented } from '../components/ui';
 import { api } from '../lib/api';
-import { artOf, lastPlayedOf, minutesOf, mostPlayed, matches, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer } from '../lib/library';
+import { artOf, lastPlayedOf, minutesOf, mostPlayed, matches, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer, genreTabs, genreName, genresOf, inGenre, toggleGenre, toggleCategory } from '../lib/library';
+import { GENRES, GENRE_ICON } from '../../shared/genres';
+import { TabChips } from './TabsEditor';
 import { SOURCES, SOURCE_ORDER, isEmulation, sourceInfo } from '../lib/sources';
 import { downloadLabel, downloadWaiting, useLumen } from '../lib/store';
-import { AddGame } from './AddGame';
+import { AddGame, type AddStep } from './AddGame';
 import { GameEditor } from './GameEditor';
 import { SettingsPanel } from './Settings';
 import { NAV_ITEMS, ordered } from '../lib/nav';
@@ -30,7 +32,7 @@ import { useWeather, weatherIcon } from '../lib/weather';
 import { vibes } from '../lib/vibes';
 import { Deals, Lookup, StoreFacts, WEB_TABS, WebTab } from './Explore';
 
-type View = { kind: 'home' } | { kind: 'all' } | { kind: 'favorites' } | { kind: 'recent' } | { kind: 'new' } | { kind: 'single' } | { kind: 'emulation' } | { kind: 'hidden' } | { kind: 'source'; id: SourceId } | { kind: 'category'; name: string } | { kind: 'deals' } | { kind: 'lookup' } | { kind: 'web'; id: string; url: string };
+type View = { kind: 'home' } | { kind: 'all' } | { kind: 'favorites' } | { kind: 'recent' } | { kind: 'new' } | { kind: 'single' } | { kind: 'emulation' } | { kind: 'hidden' } | { kind: 'source'; id: SourceId } | { kind: 'category'; name: string } | { kind: 'genre'; id: string } | { kind: 'deals' } | { kind: 'lookup' } | { kind: 'web'; id: string; url: string };
 
 const sameView = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -43,8 +45,8 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
   const q = useDeferredValue(typed);
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
+  const [adding, setAdding] = useState<false | true | AddStep>(false);
+  const [showSettings, setShowSettings] = useState<false | true | string>(false);
   const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null);
   // The game waiting on an "are you sure" before its uninstaller is started.
   const [removing, setRemoving] = useState<string | null>(null);
@@ -87,6 +89,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
       case 'emulation': gs = visible.filter((g) => isEmulation(g.source)); break;
       case 'source': gs = visible.filter((g) => g.source === view.id); break;
       case 'category': gs = visible.filter((g) => g.overrides.categories?.includes(view.name)); break;
+      case 'genre': gs = inGenre(visible, view.id); break;
       default: gs = visible;
     }
     return sortGames(gs.filter((g) => matches(g, q)), settings.sort);
@@ -110,7 +113,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
     window.addEventListener('pointerdown', clear);
     return () => window.removeEventListener('pointerdown', clear);
   }, []);
-  const focusables = () => [...document.querySelectorAll<HTMLElement>('.sidebar .nav-item, .content .card[data-id], .content .list-row, .content .deal')].filter((e) => e.offsetParent !== null);
+  const focusables = () => [...document.querySelectorAll<HTMLElement>('.sidebar .nav-item, .content .card[data-id], .content .list-row, .content .deal, .content .add-tile')].filter((e) => e.offsetParent !== null);
   const moveFocus = (dir: 'up' | 'down' | 'left' | 'right') => {
     const all = focusables();
     const cur = focusEl.current && focusEl.current.isConnected ? focusEl.current : null;
@@ -195,7 +198,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
   const title =
     view.kind === 'home' ? t('Home') : view.kind === 'all' ? t('All games') : view.kind === 'favorites' ? t('Favorites') : view.kind === 'recent' ? t('Recently played') : view.kind === 'new' ? t('New to the library') : view.kind === 'single' ? t('Single player') : view.kind === 'emulation' ? t('Emulation')
       : view.kind === 'hidden' ? 'Hidden' : view.kind === 'source' ? sourceInfo(view.id).name : view.kind === 'deals' ? 'Trending & deals' : view.kind === 'lookup' ? 'Game lookup'
-      : view.kind === 'web' ? (WEB_TABS.find((t) => t.id === view.id)?.label ?? 'Browser') : view.name;
+      : view.kind === 'web' ? (WEB_TABS.find((t) => t.id === view.id)?.label ?? 'Browser') : view.kind === 'genre' ? genreName(view.id, settings) : view.name;
   const explore = view.kind === 'deals' || view.kind === 'web' || view.kind === 'lookup';
 
   const nav = (v: View) => {
@@ -304,8 +307,9 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
     most: mostPlayed(visible, 14).filter((g) => matches(g, q)),
     fresh: newGames(visible, 30, 14).filter((g) => matches(g, q)).slice(0, 14),
     cats: library.categories.map((c) => ({ name: c, games: sortGames(visible.filter((g) => g.overrides.categories?.includes(c) && matches(g, q)), 'title') })),
+    genres: genreTabs(visible, settings).map((x) => ({ ...x, games: sortGames(x.games.filter((g) => matches(g, q)), 'playtime').slice(0, 20) })),
     sources: SOURCE_ORDER.map((s) => ({ id: s, games: sortGames(visible.filter((g) => g.source === s && matches(g, q)), settings.sort) }))
-  }), [visible, q, library.categories, settings.sort]);
+  }), [visible, q, library.categories, settings.sort, settings.genreTabs, settings.genreNames, settings.genresHidden]);
 
   /** The counts beside the sidebar's places, which also read the whole library. */
   const navCounts = useMemo(() => ({
@@ -315,8 +319,9 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
     newly: newGames(visible).length,
     single: singlePlayer(visible).length,
     hidden: library.games.filter((g) => g.overrides.hidden).length,
-    byCategory: Object.fromEntries(library.categories.map((c) => [c, visible.filter((g) => g.overrides.categories?.includes(c)).length]))
-  }), [visible, library.games, library.categories]);
+    byCategory: Object.fromEntries(library.categories.map((c) => [c, visible.filter((g) => g.overrides.categories?.includes(c)).length])),
+    genres: genreTabs(visible, settings)
+  }), [visible, library.games, library.categories, settings.genreTabs, settings.genreNames, settings.genresHidden]);
 
   const home = () => {
     const { recent, favs } = shelves;
@@ -360,10 +365,14 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
             )}
           </section>
         )}
+        {!q && <AddStrip onPick={setAdding} owned={notInstalledCount} />}
         {Shelf({ name: t('Continue playing'), games: recent, v: { kind: 'recent' } })}
         {Shelf({ name: t('New to the library'), games: shelves.fresh, v: { kind: 'new' } })}
         {Shelf({ name: t('Most played'), games: shelves.most, v: { kind: 'all' } })}
         {Shelf({ name: t('Favorites'), games: favs, v: { kind: 'favorites' } })}
+        {shelves.genres.map((c) => (
+          <div key={`g:${c.id}`}>{Shelf({ name: c.name, games: c.games, v: { kind: 'genre', id: c.id } })}</div>
+        ))}
         {shelves.cats.map((c) => (
           <div key={c.name}>{Shelf({ name: c.name, games: c.games, v: { kind: 'category', name: c.name } })}</div>
         ))}
@@ -418,6 +427,13 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
               </div>
             );
           })}
+          {!navHidden.includes('sec:genres') && navCounts.genres.length > 0 && <>
+          <div className="nav-sec">
+            <span>{t('Genres')}</span>
+            <button className="icon-btn ghost tiny" title={t('Edit tabs')} onClick={() => setShowSettings('tabs')}><Icon name="edit" size={13} /></button>
+          </div>
+          {navCounts.genres.map((x) => <div key={x.id} className="nav-wrap">{NavItem({ v: { kind: 'genre', id: x.id }, icon: GENRE_ICON[x.id] ?? 'tag', label: x.name, count: x.games.length })}</div>)}
+          </>}
           {!navHidden.includes('sec:launchers') && <>
           <div className="nav-sec">{t('Launchers')}</div>
           {SOURCE_ORDER.filter((s) => counts[s]).map((s) => (
@@ -536,11 +552,20 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
           <button onClick={() => { launch(menuGame); setMenu(null); }}><Icon name="play" size={14} /> {menuGame.installed ? 'Play' : 'Install'}</button>
           <button onClick={() => { update(menuGame.id, { favorite: !menuGame.overrides.favorite }); setMenu(null); }}><Icon name="star" size={14} /> {menuGame.overrides.favorite ? 'Remove from favorites' : 'Add to favorites'}</button>
           <button onClick={() => { setEditing(menuGame.id); setMenu(null); }}><Icon name="edit" size={14} /> {t('Edit and artwork')}</button>
+          {settings.genreTabs !== false && <div className="ctx-sec">{t('Genres')}</div>}
+          {settings.genreTabs !== false && GENRES.filter((id) => !(settings.genresHidden ?? []).includes(id) || genresOf(menuGame).includes(id)).map((id) => {
+            const on = genresOf(menuGame).includes(id);
+            return (
+              <button key={id} onClick={() => update(menuGame.id, { genres: toggleGenre(menuGame, id) })}>
+                <span className="check">{on ? '✓' : ''}</span> {genreName(id, settings)}
+              </button>
+            );
+          })}
           {library.categories.length > 0 && <div className="ctx-sec">{t('Collections')}</div>}
           {library.categories.map((c) => {
             const on = menuGame.overrides.categories?.includes(c);
             return (
-              <button key={c} onClick={() => update(menuGame.id, { categories: on ? menuGame.overrides.categories!.filter((x) => x !== c) : [...(menuGame.overrides.categories ?? []), c] })}>
+              <button key={c} onClick={() => update(menuGame.id, { categories: toggleCategory(menuGame, c) })}>
                 <span className="check">{on ? '✓' : ''}</span> {c}
               </button>
             );
@@ -565,10 +590,27 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
       )}
 
       {editing && <GameEditor id={editing} onClose={() => setEditing(null)} />}
-      {adding && <AddGame onClose={() => setAdding(false)} />}
-      {showSettings && <SettingsPanel onClose={() => setShowSettings(false)} />}
+      {adding && <AddGame start={adding === true ? 'choose' : adding} onClose={() => setAdding(false)} onStore={(id) => { const w = WEB_TABS.find((x) => x.id === id); if (w) nav({ kind: 'web', id, url: w.url }); }} />}
+      {showSettings && <SettingsPanel start={typeof showSettings === 'string' ? showSettings : undefined} onClose={() => setShowSettings(false)} />}
       {power && <PowerMenu onClose={() => setPower(false)} />}
     </div>
+  );
+}
+
+/** The way to add games, right on Home: install one you own, or put one that is on this PC in the library. */
+function AddStrip({ onPick, owned }: { onPick(step: AddStep): void; owned: number }) {
+  return (
+    <section className="add-strip">
+      <span className="eyebrow"><Icon name="plus" size={14} /> {t('Add games')}</span>
+      <button className="add-tile" onClick={() => onPick('install')}>
+        <Icon name="download" size={20} />
+        <span><b>{t('Install a game')}</b><small>{owned ? t('{n} you own are not installed', { n: owned }) : t('Fresh install through its launcher')}</small></span>
+      </button>
+      <button className="add-tile" onClick={() => onPick('exe')}>
+        <Icon name="folder" size={20} />
+        <span><b>{t('Add one on this PC')}</b><small>{t('Put it in your library first, then play')}</small></span>
+      </button>
+    </section>
   );
 }
 
@@ -585,6 +627,7 @@ function Empty({ q, view, onScan, onAdd }: { q: string; view: View; onScan(): vo
   const { settings } = useLumen();
   if (q) return <div className="empty"><h3>{t('Nothing matches “{q}”', { q })}</h3><p>{t('Try another name or a collection.')}</p></div>;
   if (view.kind === 'favorites') return <div className="empty"><h3>{t('No favorites yet')}</h3><p>{t('Right-click a game, or press the star on its page, to pin it here.')}</p></div>;
+  if (view.kind === 'genre') return <div className="empty"><h3>{t('Nothing in this tab yet')}</h3><p>{t('Lumen fills genre tabs from the Steam store after a scan. You can also open any game and tick this tab.')}</p></div>;
   if (view.kind === 'category') return <div className="empty"><h3>{t('This collection is empty')}</h3><p>{t('Right-click any game and tick “{name}” to add it.', { name: view.name })}</p></div>;
   if (view.kind === 'emulation') return (
     <div className="empty">
@@ -692,16 +735,7 @@ function GamePage({ g, onClose, onEdit }: { g: Game; onClose(): void; onEdit(): 
           </Modal>
         )}
         <div className="gp-body">
-          <div className="chips">
-            {library.categories.map((c) => {
-              const on = g.overrides.categories?.includes(c);
-              return (
-                <button key={c} className={`chip ${on ? 'on' : ''}`} onClick={() => update(g.id, { categories: on ? g.overrides.categories!.filter((x) => x !== c) : [...(g.overrides.categories ?? []), c] })}>
-                  {on ? '✓ ' : '+ '}{c}
-                </button>
-              );
-            })}
-          </div>
+          <TabChips g={g} />
           <textarea className="notes" placeholder={t('Notes: where you left off, mods, controls…')} defaultValue={g.overrides.notes ?? ''} onBlur={(e) => e.target.value !== (g.overrides.notes ?? '') && update(g.id, { notes: e.target.value })} />
           <About g={g} />
           {g.installDir && <div className="path muted">{t('Installed at')} {g.installDir}</div>}

@@ -73,6 +73,8 @@ function makeGames(): Game[] {
     controller: (['full', 'full', 'partial', 'none', undefined] as const)[i % 5],
     // A mix, with one in five not looked up yet, the way a real library arrives.
     modes: [{ single: true }, { single: true, multi: true, coop: true }, { multi: true }, { single: true }, undefined][i % 5],
+    // Genres the way the Steam tags give them, with one in seven not looked up yet.
+    genres: i % 7 === 6 ? undefined : [['Racing'], ['Shooter', 'Action'], ['Adventure', 'RPG'], ['RPG'], ['Sports'], ['Strategy']][i % 6],
     installed: i !== 12 && i < 20,
     owned: true,
     install: { kind: 'url', target: `${source}://install/${i}` },
@@ -154,6 +156,13 @@ export function createMockApi(): LumenApi {
     },
     setCategories: async (c) => {
       state.categories = c;
+      for (const g of state.games) if (g.overrides.categories) g.overrides.categories = g.overrides.categories.filter((x) => c.includes(x));
+      emit();
+    },
+    renameCategory: async (from, to) => {
+      if (!to || state.categories.includes(to)) return;
+      state.categories = state.categories.map((c) => (c === from ? to : c));
+      for (const g of state.games) if (g.overrides.categories?.includes(from)) g.overrides.categories = g.overrides.categories.map((c) => (c === from ? to : c));
       emit();
     },
     getSettings: async () => ({ ...settings }),
