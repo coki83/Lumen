@@ -351,8 +351,8 @@ function enrichArt(state: LibraryState, settings: Settings, force = false): Prom
  * player, multiplayer or co-op. Games that have neither yet are matched to Steam and then asked
  * about one at a time, gently, because the store page data counts requests.
  */
-async function enrichPads() {
-  const games = (await store.getLibrary()).games.filter((g) => !g.controller || !g.modes);
+async function enrichPads(only?: string[]) {
+  const games = (await store.getLibrary()).games.filter((g) => (only ? only.includes(g.id) : !g.controller || !g.modes || !g.genres));
   const ids = new Map<string, number>();
   for (const g of games) if (g.source === 'steam' && /^\d+$/.test(g.sourceGameId)) ids.set(g.id, Number(g.sourceGameId));
   const others = games.filter((g) => g.source !== 'steam').slice(0, 400);
@@ -365,23 +365,28 @@ async function enrichPads() {
   const items = await steamItems([...new Set(ids.values())]).catch(() => new Map());
   const pads: { id: string; controller: PadSupport }[] = [];
   const modes: { id: string; modes: PlayModes }[] = [];
+  const genres: { id: string; genres: string[] }[] = [];
   const slow: [string, number][] = [];
   for (const [id, appid] of ids) {
     const it = items.get(appid);
     if (it?.controller) pads.push({ id, controller: it.controller });
     if (it?.modes) modes.push({ id, modes: it.modes });
-    if (!it?.controller || !it?.modes) slow.push([id, appid]);
+    if (it?.genres) genres.push({ id, genres: it.genres });
+    if (!it?.controller || !it?.modes || !it?.genres) slow.push([id, appid]);
   }
   await store.setControllerMany(pads);
   await store.setModesMany(modes);
-  if (pads.length || modes.length) broadcast(await store.getLibrary());
+  await store.setGenresMany(genres);
+  if (pads.length || modes.length || genres.length) broadcast(await store.getLibrary());
   // The store page data allows about 200 questions per 5 minutes, so go one at a time and stop early.
   let done = 0;
   for (const [id, appid] of slow.slice(0, 120)) {
     const f = await steamFacts(appid);
     if (f.controller) await store.setControllerMany([{ id, controller: f.controller }]);
     if (f.modes) await store.setModesMany([{ id, modes: f.modes }]);
-    if (f.controller || f.modes) done++;
+    // An answered page with no useful genre still counts as looked up, so it is not asked again.
+    if (f.genres && !genres.some((x) => x.id === id)) await store.setGenresMany([{ id, genres: f.genres }]);
+    if (f.controller || f.modes || f.genres?.length) done++;
     if (done && done % 20 === 0) broadcast(await store.getLibrary());
     await new Promise((r) => setTimeout(r, 1600));
   }
@@ -397,6 +402,7 @@ async function doEnrich(state: LibraryState, settings: Settings, force: boolean)
     await store.setScannedArtMany([...items.values()].map((it) => ({ id: `steam:${it.appid}`, art: it.art, replace: true })));
     await store.setControllerMany([...items.values()].filter((it) => it.controller).map((it) => ({ id: `steam:${it.appid}`, controller: it.controller! })));
     await store.setModesMany([...items.values()].filter((it) => it.modes).map((it) => ({ id: `steam:${it.appid}`, modes: it.modes! })));
+    await store.setGenresMany([...items.values()].filter((it) => it.genres).map((it) => ({ id: `steam:${it.appid}`, genres: it.genres! })));
     // 2. Steam's own art cache on this PC: always the exact images the Steam client shows, works offline.
     const localArt = src.steamLocal === false ? new Map() : await steamLocalArt(settings.customPaths?.steam).catch(() => new Map());
     await store.setScannedArtMany(
@@ -654,6 +660,8 @@ function registerIpc() {
         .catch(() => undefined);
     }
     broadcast(await store.getLibrary());
+    // Find out what kind of game it is right away, so it lands in its genre tab without a rescan.
+    enrichPads([id]).catch(() => undefined);
     return g;
   });
 
@@ -664,6 +672,10 @@ function registerIpc() {
 
   ipcMain.handle('categories:set', async (_e, cats: string[]) => {
     await store.setCategories(cats);
+    broadcast(await store.getLibrary());
+  });
+  ipcMain.handle('categories:rename', async (_e, from: string, to: string) => {
+    await store.renameCategory(from, to);
     broadcast(await store.getLibrary());
   });
 

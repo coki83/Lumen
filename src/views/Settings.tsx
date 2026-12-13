@@ -22,10 +22,12 @@ import { BIG_TABS, NAV_ITEMS, NAV_SECTIONS, ordered } from '../lib/nav';
 import { refreshWeather, useWeather, weatherIcon } from '../lib/weather';
 import { useLumen } from '../lib/store';
 import { ACCENT_SWATCHES, THEMES } from '../lib/themes';
+import { TabsEditor } from './TabsEditor';
 
 const TABS = [
   { id: 'look', label: 'Appearance', icon: 'palette' },
   { id: 'library', label: 'Library', icon: 'library' },
+  { id: 'tabs', label: 'Tabs', icon: 'tag' },
   { id: 'accounts', label: 'Accounts', icon: 'lock' },
   { id: 'sources', label: 'Launchers', icon: 'refresh' },
   { id: 'sound', label: 'Sound & music', icon: 'music' },
@@ -42,6 +44,7 @@ export const BIG_ROWS: { id: string; label: string }[] = [
   { id: 'favorites', label: 'Favorites' },
   { id: 'all', label: 'All games' },
   { id: 'collections', label: 'Collections (one row each)' },
+  { id: 'genres', label: 'Genres (one row each)' },
   { id: 'sources', label: 'Launchers (one row each)' },
   { id: 'added', label: 'Recently added' }
 ];
@@ -53,10 +56,10 @@ export const BIG_ROWS: { id: string; label: string }[] = [
 const TvMode = createContext(false);
 const useTv = () => useContext(TvMode);
 
-export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: boolean }) {
+export function SettingsPanel({ onClose, tv = false, start }: { onClose(): void; tv?: boolean; start?: string }) {
   const { settings: s, saveSettings, library, scan, scanning } = useLumen();
   const acc = useAccounts();
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>(tv ? 'big' : 'look');
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>((TABS.find((x) => x.id === start)?.id) ?? (tv ? 'big' : 'look'));
   const set = (p: Partial<Settings>) => saveSettings(p);
   // On a TV the Big Screen page is what you came for, so it leads.
   const tabs = tv ? [...TABS].sort((a, b) => Number(b.id === 'big') - Number(a.id === 'big')) : TABS;
@@ -365,6 +368,7 @@ export function SettingsPanel({ onClose, tv = false }: { onClose(): void; tv?: b
           )}
 
           {tab === 'menus' && <MenusTab />}
+          {tab === 'tabs' && <TabsEditor />}
 
           {tab === 'general' && (
             <>

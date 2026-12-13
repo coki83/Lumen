@@ -12,6 +12,7 @@ const api: LumenApi = {
   addManualGame: (input) => ipcRenderer.invoke('game:addManual', input),
   removeGame: (id) => ipcRenderer.invoke('game:remove', id),
   setCategories: (c) => ipcRenderer.invoke('categories:set', c),
+  renameCategory: (from, to) => ipcRenderer.invoke('categories:rename', from, to),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (p) => ipcRenderer.invoke('settings:save', p),
   pickFile: (k) => ipcRenderer.invoke('dialog:pick', k),

@@ -2,16 +2,17 @@
 // (newer games use hashed image URLs that the old fixed paths miss).
 import type { Artwork, PadSupport, PlayModes } from '../shared/types';
 import { normTitle } from './scanners/owned';
+import { genresFromSteamGenres, genresFromTagIds, genresFromTags } from '../shared/genres';
 import { getInfoCache, setInfoCache } from './store';
 
 const ASSET_BASE = 'https://shared.akamai.steamstatic.com/store_item_assets/';
-export interface StoreItem { appid: number; name?: string; type?: number; art: Artwork; controller?: PadSupport; modes?: PlayModes }
+export interface StoreItem { appid: number; name?: string; type?: number; art: Artwork; controller?: PadSupport; modes?: PlayModes; genres?: string[] }
 
 export async function steamItems(ids: number[]): Promise<Map<number, StoreItem>> {
   const out = new Map<number, StoreItem>();
   for (let i = 0; i < ids.length; i += 200) {
     const chunk = ids.slice(i, i + 200);
-    const input = { ids: chunk.map((appid) => ({ appid })), context: { language: 'english', country_code: 'US' }, data_request: { include_assets: true, include_basic_info: true, include_platforms: true } };
+    const input = { ids: chunk.map((appid) => ({ appid })), context: { language: 'english', country_code: 'US' }, data_request: { include_assets: true, include_basic_info: true, include_platforms: true, include_tag_count: 20 } };
     try {
       const r = await fetch(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`);
       if (!r.ok) continue;
@@ -27,6 +28,7 @@ export async function steamItems(ids: number[]): Promise<Map<number, StoreItem>>
           type: it.type,
           controller: padOf(it),
           modes: modesOf(it),
+          genres: genresOf(it),
           art: {
             cover: url(a.library_capsule_2x ?? a.library_capsule),
             hero: url(a.library_hero_2x ?? a.library_hero),
@@ -65,6 +67,13 @@ function modesOf(it: any): PlayModes | undefined {
   return lists?.length ? modesFromCats(lists.flat().map(Number)) : undefined;
 }
 
+/** A store item's genres from its user tags. Undefined when Steam sent no tags (not a game, or not answered). */
+function genresOf(it: any): string[] | undefined {
+  if (Array.isArray(it?.tags) && it.tags.length) return genresFromTags(it.tags);
+  if (Array.isArray(it?.tagids) && it.tagids.length) return genresFromTagIds(it.tagids.map(Number));
+  return undefined;
+}
+
 /** Steam store category ids: 28 is full controller support, 18 is partial. */
 function padFromCats(ids: number[]): PadSupport {
   return ids.includes(28) ? 'full' : ids.includes(18) ? 'partial' : 'none';
@@ -89,16 +98,17 @@ function padOf(it: any): PadSupport | undefined {
  * Slower per-game lookup on the store page data, for games the bulk call said nothing about. One
  * request answers both questions, so controller support and the play modes come back together.
  */
-export async function steamFacts(appid: number): Promise<{ controller?: PadSupport; modes?: PlayModes }> {
+export async function steamFacts(appid: number): Promise<{ controller?: PadSupport; modes?: PlayModes; genres?: string[] }> {
   try {
-    const r = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appid}&filters=categories`);
+    const r = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appid}&filters=categories,genres`);
     if (!r.ok) return {};
     const j: any = await r.json();
     const d = j?.[appid];
     if (!d?.success) return {};
     const cats = Array.isArray(d.data?.categories) ? d.data.categories : [];
     const ids = cats.map((x: any) => Number(x.id));
-    return { controller: padFromCats(ids), modes: modesFromCats(ids) };
+    const genres = Array.isArray(d.data?.genres) ? genresFromSteamGenres(d.data.genres.map((x: any) => String(x.description ?? ''))) : undefined;
+    return { controller: padFromCats(ids), modes: modesFromCats(ids), genres };
   } catch {
     return {};
   }

@@ -1,4 +1,5 @@
-import type { Artwork, Game, SortKey } from '../../shared/types';
+import type { Artwork, Game, Settings, SortKey } from '../../shared/types';
+import { GENRES } from '../../shared/genres';
 import { t } from './i18n';
 
 export const titleOf = (g: Game) => g.overrides.title || g.title;
@@ -53,6 +54,40 @@ export function modesKnown(games: Game[]): number {
   return games.filter((g) => g.modes).length;
 }
 
+/** A game's genre tabs: the player's own choice when there is one, otherwise what the Steam tags said. */
+export const genresOf = (g: Game): string[] => g.overrides.genres ?? g.genres ?? [];
+
+/** What a genre tab is called: the player's own name for it, or the genre in the chosen language. */
+export const genreName = (id: string, s?: Pick<Settings, 'genreNames'>) => s?.genreNames?.[id]?.trim() || t(id);
+
+export function inGenre(games: Game[], id: string): Game[] {
+  return games.filter((g) => genresOf(g).includes(id));
+}
+
+/**
+ * The genre tabs to show, in Lumen's fixed order: the ones switched on that hold at least one game.
+ * Empty when the player turned genre tabs off.
+ */
+export function genreTabs(games: Game[], s: Pick<Settings, 'genreTabs' | 'genreNames' | 'genresHidden'>): { id: string; name: string; games: Game[] }[] {
+  if (s.genreTabs === false) return [];
+  const hidden = s.genresHidden ?? [];
+  return GENRES.filter((id) => !hidden.includes(id))
+    .map((id) => ({ id, name: genreName(id, s), games: inGenre(games, id) }))
+    .filter((x) => x.games.length);
+}
+
+/** Puts a game in a genre tab or takes it out. The first change copies the detected genres, so moving one keeps the others. */
+export function toggleGenre(g: Game, id: string): string[] {
+  const cur = genresOf(g);
+  return cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+}
+
+/** Puts a game in one of the player's own tabs or takes it out. */
+export function toggleCategory(g: Game, c: string): string[] {
+  const cur = g.overrides.categories ?? [];
+  return cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c];
+}
+
 export function mostPlayed(games: Game[], n = 14) {
   return games.filter((g) => minutesOf(g) > 0 && !g.overrides.hidden).sort((a, b) => minutesOf(b) - minutesOf(a)).slice(0, n);
 }
@@ -60,7 +95,7 @@ export function mostPlayed(games: Game[], n = 14) {
 export function matches(g: Game, q: string) {
   if (!q) return true;
   const s = q.toLowerCase();
-  return titleOf(g).toLowerCase().includes(s) || (g.overrides.categories ?? []).some((c) => c.toLowerCase().includes(s));
+  return titleOf(g).toLowerCase().includes(s) || (g.overrides.categories ?? []).some((c) => c.toLowerCase().includes(s)) || genresOf(g).some((c) => c.toLowerCase() === s);
 }
 
 export function timeAgo(ts?: number): string {

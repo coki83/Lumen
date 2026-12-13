@@ -9,7 +9,7 @@ It shows both what you have installed and, where the launcher allows it, everyth
 
 It has two modes:
 
-- **Desktop**: sidebar with launchers and your own collections, a home page with a spotlight and shelves, cover grid or list view, search, sorting, a game page with notes and stats, and a right-click menu.
+- **Desktop**: sidebar with launchers, genre tabs and your own tabs, a home page with a spotlight and shelves, cover grid or list view, search, sorting, a game page with notes and stats, and a right-click menu.
 - **Big Screen**: a full-screen TV-style mode for a controller, with rows or a grid, a game detail screen, and a quick menu.
 
 ## Run it
@@ -92,6 +92,48 @@ Multiplayer and co-op are read at the same time and kept, so they are there if a
 ever wanted.
 
 Both places can be reordered or hidden like any other, in Settings → Menus & weather.
+
+## Genre tabs and your own tabs
+
+Lumen sorts games into **genre tabs** by itself: Racing, Shooter, Action, Adventure, RPG, Fighting,
+Sports, Strategy, Simulation, Horror, Survival, Platformer, Puzzle and Casual. It reads the Steam
+store's player tags for each game (the same request that brings the artwork, so it costs nothing
+extra), keeps only the tags that are at least half as strong as the game's strongest one, and folds
+them into those tabs: Driving and Automobile Sim count as Racing, FPS and Battle Royale as Shooter,
+Souls-like and JRPG as RPG. A game gets at most three. Games from Epic, GOG, EA and the rest are
+matched to their Steam entry by name; a program you added yourself that is not on Steam stays out of
+the genre tabs until you place it.
+
+It happens when a game is added (straight away for one you add by hand) and after every scan. In the
+desktop view the genre tabs are a **Genres** list in the sidebar, with counts, and a row each on
+Home. In Big Screen they are rows in the **Genres** tab, followed by your own tabs. Big Screen's Home
+can show them too: Settings → Big Screen → rows, "Genres (one row each)".
+
+**Your own tabs** are the collections from before, with more you can do to them. **Settings → Tabs**
+lists both kinds: rename any genre tab (call Racing "Car games"), switch genre tabs off one by one or
+all together, and add, rename or delete your own. The pencil next to Genres in the sidebar opens it.
+Settings is reachable from Big Screen, so all of this works on the TV too.
+
+**Moving a game**: open it and tick or untick the tabs under its buttons, or right-click it and use
+the Genres and Collections ticks. In Big Screen, open the game, choose **Tabs**, tick with A, and
+pick **New tab…** to name a new one on the on-screen keyboard (Y or Start makes it). Once you change
+a game's genres yourself, your choice stays, whatever the store says later.
+
+## Adding a game
+
+Home has an **Add games** row under the vibes card, and the toolbar's **Add a game** button opens
+the same window. There are three ways in:
+
+- **Install a game**: everything you own in a signed-in launcher that is not on this PC, with a
+  search box when the list is long. Pick one and its launcher installs it fresh; Lumen shows the
+  download and the game is ready to play when it finishes.
+- **Add a game that is already on this PC**: choose its exe and give it a name, and it is in your
+  library to play from Lumen. If it is on Steam too, its genre is looked up right away.
+- **Find games installed in a launcher**: a scan, for anything installed in Steam, Epic and the
+  others outside Lumen.
+
+In Big Screen it is **Add a game…** at the top of the menu (B or Start). The window is driven with
+the stick and A. Choosing an exe opens Windows' own file picker, which needs a mouse.
 
 ## Explore: deals, best sellers and SteamDB
 

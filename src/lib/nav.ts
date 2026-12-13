@@ -20,6 +20,7 @@ export const NAV_ITEMS: NavDef[] = [
 /** Whole sidebar sections that can be hidden. */
 export const NAV_SECTIONS = [
   { id: 'sec:launchers', label: 'Launchers list' },
+  { id: 'sec:genres', label: 'Genres list' },
   { id: 'sec:collections', label: 'Collections list' },
   { id: 'sec:drives', label: 'Drive space' }
 ];
@@ -29,6 +30,7 @@ export const BIG_TABS = [
   { id: 'Controller', label: 'Controller' },
   { id: 'New', label: 'New' },
   { id: 'Single', label: 'Single player' },
+  { id: 'Genres', label: 'Genres' },
   { id: 'Emulation', label: 'Emulation' },
   { id: 'Library', label: 'Library' },
   { id: 'Favorites', label: 'Favorites' }

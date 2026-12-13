@@ -17,6 +17,8 @@ interface DiskLibrary {
   controller?: Record<string, PadSupport>;
   /** How each game is played, kept the same way and for the same reason. */
   modes?: Record<string, PlayModes>;
+  /** Genres per game id, from the Steam store's tags, kept apart for the same reason. */
+  genres?: Record<string, string[]>;
   lastScan?: number;
   reports: ScanReport[];
 }
@@ -72,6 +74,7 @@ async function loadLib(): Promise<DiskLibrary> {
     lib.manual = obj(lib.manual, {});
     lib.controller = obj(lib.controller, {});
     lib.modes = obj(lib.modes, {});
+    lib.genres = obj(lib.genres, {});
     if (!Array.isArray(lib.categories)) lib.categories = ['Co-op', 'Backlog', 'Finished'];
     if (!Array.isArray(lib.installed)) lib.installed = [];
     if (lib.owned && !Array.isArray(lib.owned)) lib.owned = [];
@@ -132,12 +135,13 @@ function compose(l: DiskLibrary): Game[] {
   const owned = new Set(l.owned ?? []);
   const pad = l.controller ?? {};
   const modes = l.modes ?? {};
+  const genres = l.genres ?? {};
   const games: Game[] = [];
   for (const g of Object.values(l.scanned)) {
-    games.push({ ...g, controller: pad[g.id], modes: modes[g.id], overrides: l.overrides[g.id] ?? {}, installed: installed.has(g.id), owned: owned.has(g.id) });
+    games.push({ ...g, controller: pad[g.id], modes: modes[g.id], genres: genres[g.id], overrides: l.overrides[g.id] ?? {}, installed: installed.has(g.id), owned: owned.has(g.id) });
   }
   for (const g of Object.values(l.manual)) {
-    games.push({ ...g, controller: pad[g.id], modes: modes[g.id], overrides: l.overrides[g.id] ?? {}, installed: true, owned: true });
+    games.push({ ...g, controller: pad[g.id], modes: modes[g.id], genres: genres[g.id], overrides: l.overrides[g.id] ?? {}, installed: true, owned: true });
   }
   return games;
 }
@@ -235,6 +239,23 @@ export async function setModesMany(updates: { id: string; modes: PlayModes }[]) 
   await saveLib();
 }
 
+export async function setGenresMany(updates: { id: string; genres: string[] }[]) {
+  if (!updates.length) return;
+  const l = await loadLib();
+  l.genres ??= {};
+  for (const u of updates) l.genres[u.id] = u.genres;
+  await saveLib();
+}
+
+/** Renames a collection (one of the player's own tabs) everywhere it is used, keeping its place. */
+export async function renameCategory(from: string, to: string) {
+  const l = await loadLib();
+  if (!to || from === to || !l.categories.includes(from) || l.categories.includes(to)) return;
+  l.categories = l.categories.map((c) => (c === from ? to : c));
+  for (const o of Object.values(l.overrides)) if (o.categories?.includes(from)) o.categories = o.categories.map((c) => (c === from ? to : c));
+  await saveLib();
+}
+
 export async function setScannedArtMany(updates: { id: string; art: Partial<ScannedGame['art']>; replace?: boolean }[]) {
   const l = await loadLib();
   for (const u of updates) {
@@ -279,6 +300,7 @@ export async function removeGame(id: string) {
   delete l.manual[id];
   delete l.scanned[id];
   delete l.overrides[id];
+  if (l.genres) delete l.genres[id];
   l.installed = l.installed.filter((x) => x !== id);
   l.owned = (l.owned ?? []).filter((x) => x !== id);
   await saveLib();
