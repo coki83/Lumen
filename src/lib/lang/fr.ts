@@ -295,5 +295,13 @@ export const fr: Record<string, string> = {
   "Headlines from the gaming press, gathered by Google News.": "Les titres de la presse du jeu vidéo, rassemblés par Google Actualités.",
   "Google News' gaming headlines": "Les titres jeu vidéo de Google Actualités",
   "Reading the headlines…": "Lecture des titres…",
-  "The news could not be reached right now.": "Les actualités sont injoignables pour le moment."
+  "The news could not be reached right now.": "Les actualités sont injoignables pour le moment.",
+  "Size on disk": "Taille sur le disque",
+  "Size": "Taille",
+  "games use {size}": "les jeux occupent {size}",
+  "Space used by games": "Espace occupé par les jeux",
+  "{n} games take {size} in all": "{n} jeux occupent {size} au total",
+  "Show fewer": "Afficher moins",
+  "Show all {n}": "Afficher les {n}",
+  "{n} more not measured yet": "{n} autres pas encore mesurés"
 };

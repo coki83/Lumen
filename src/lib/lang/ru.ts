@@ -295,5 +295,13 @@ export const ru: Record<string, string> = {
   "Headlines from the gaming press, gathered by Google News.": "Заголовки игровой прессы, собранные Google Новостями.",
   "Google News' gaming headlines": "Игровые заголовки Google Новостей",
   "Reading the headlines…": "Читаем заголовки…",
-  "The news could not be reached right now.": "Новости сейчас недоступны."
+  "The news could not be reached right now.": "Новости сейчас недоступны.",
+  "Size on disk": "Размер на диске",
+  "Size": "Размер",
+  "games use {size}": "игры занимают {size}",
+  "Space used by games": "Место, занятое играми",
+  "{n} games take {size} in all": "{n} игр занимают всего {size}",
+  "Show fewer": "Показать меньше",
+  "Show all {n}": "Показать все {n}",
+  "{n} more not measured yet": "Ещё {n} пока не измерены"
 };

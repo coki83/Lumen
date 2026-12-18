@@ -19,6 +19,8 @@ interface DiskLibrary {
   modes?: Record<string, PlayModes>;
   /** Genres per game id, from the Steam store's tags, kept apart for the same reason. */
   genres?: Record<string, string[]>;
+  /** Folder sizes Lumen measured itself, for launchers that don't say: bytes, when, and which folder. */
+  sizes?: Record<string, { bytes: number; at: number; dir: string }>;
   lastScan?: number;
   reports: ScanReport[];
 }
@@ -75,6 +77,7 @@ async function loadLib(): Promise<DiskLibrary> {
     lib.controller = obj(lib.controller, {});
     lib.modes = obj(lib.modes, {});
     lib.genres = obj(lib.genres, {});
+    lib.sizes = obj(lib.sizes, {});
     if (!Array.isArray(lib.categories)) lib.categories = ['Co-op', 'Backlog', 'Finished'];
     if (!Array.isArray(lib.installed)) lib.installed = [];
     if (lib.owned && !Array.isArray(lib.owned)) lib.owned = [];
@@ -136,12 +139,15 @@ function compose(l: DiskLibrary): Game[] {
   const pad = l.controller ?? {};
   const modes = l.modes ?? {};
   const genres = l.genres ?? {};
+  const sizes = l.sizes ?? {};
+  // The launcher's own figure wins; a measured one only counts for the folder it was measured in.
+  const sizeOf = (g: ScannedGame) => g.size ?? (sizes[g.id] && sizes[g.id].dir === g.installDir ? sizes[g.id].bytes : undefined);
   const games: Game[] = [];
   for (const g of Object.values(l.scanned)) {
-    games.push({ ...g, controller: pad[g.id], modes: modes[g.id], genres: genres[g.id], overrides: l.overrides[g.id] ?? {}, installed: installed.has(g.id), owned: owned.has(g.id) });
+    games.push({ ...g, size: sizeOf(g), controller: pad[g.id], modes: modes[g.id], genres: genres[g.id], overrides: l.overrides[g.id] ?? {}, installed: installed.has(g.id), owned: owned.has(g.id) });
   }
   for (const g of Object.values(l.manual)) {
-    games.push({ ...g, controller: pad[g.id], modes: modes[g.id], genres: genres[g.id], overrides: l.overrides[g.id] ?? {}, installed: true, owned: true });
+    games.push({ ...g, size: sizeOf(g), controller: pad[g.id], modes: modes[g.id], genres: genres[g.id], overrides: l.overrides[g.id] ?? {}, installed: true, owned: true });
   }
   return games;
 }
@@ -244,6 +250,28 @@ export async function setGenresMany(updates: { id: string; genres: string[] }[])
   const l = await loadLib();
   l.genres ??= {};
   for (const u of updates) l.genres[u.id] = u.genres;
+  await saveLib();
+}
+
+/** Installed games whose launcher gave no size, with when Lumen last measured each one's folder. */
+export async function gamesToMeasure(): Promise<{ id: string; dir: string; at?: number }[]> {
+  const l = await loadLib();
+  const sizes = l.sizes ?? {};
+  const out: { id: string; dir: string; at?: number }[] = [];
+  const add = (g?: ScannedGame) => {
+    if (!g?.installDir || g.size) return;
+    const prev = sizes[g.id];
+    out.push({ id: g.id, dir: g.installDir, at: prev?.dir === g.installDir ? prev.at : undefined });
+  };
+  for (const id of l.installed) add(l.scanned[id]);
+  for (const g of Object.values(l.manual)) add(g);
+  return out;
+}
+
+export async function setMeasuredSize(id: string, dir: string, bytes: number) {
+  const l = await loadLib();
+  l.sizes ??= {};
+  l.sizes[id] = { bytes, at: Date.now(), dir };
   await saveLib();
 }
 

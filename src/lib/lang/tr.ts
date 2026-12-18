@@ -295,5 +295,13 @@ export const tr: Record<string, string> = {
   "Headlines from the gaming press, gathered by Google News.": "Oyun basınından başlıklar, Google Haberler tarafından derlendi.",
   "Google News' gaming headlines": "Google Haberler'in oyun başlıkları",
   "Reading the headlines…": "Başlıklar okunuyor…",
-  "The news could not be reached right now.": "Haberlere şu anda ulaşılamıyor."
+  "The news could not be reached right now.": "Haberlere şu anda ulaşılamıyor.",
+  "Size on disk": "Diskteki boyut",
+  "Size": "Boyut",
+  "games use {size}": "oyunlar {size} kaplıyor",
+  "Space used by games": "Oyunların kapladığı alan",
+  "{n} games take {size} in all": "{n} oyun toplam {size} kaplıyor",
+  "Show fewer": "Daha az göster",
+  "Show all {n}": "{n} oyunun hepsini göster",
+  "{n} more not measured yet": "{n} oyun daha henüz ölçülmedi"
 };

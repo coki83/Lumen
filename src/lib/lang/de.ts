@@ -295,5 +295,13 @@ export const de: Record<string, string> = {
   "Headlines from the gaming press, gathered by Google News.": "Schlagzeilen aus der Spielepresse, gesammelt von Google News.",
   "Google News' gaming headlines": "Die Spiele-Schlagzeilen von Google News",
   "Reading the headlines…": "Schlagzeilen werden gelesen…",
-  "The news could not be reached right now.": "Die Nachrichten sind gerade nicht erreichbar."
+  "The news could not be reached right now.": "Die Nachrichten sind gerade nicht erreichbar.",
+  "Size on disk": "Größe auf der Festplatte",
+  "Size": "Größe",
+  "games use {size}": "Spiele belegen {size}",
+  "Space used by games": "Platz, den Spiele belegen",
+  "{n} games take {size} in all": "{n} Spiele belegen zusammen {size}",
+  "Show fewer": "Weniger zeigen",
+  "Show all {n}": "Alle {n} zeigen",
+  "{n} more not measured yet": "{n} weitere noch nicht gemessen"
 };
