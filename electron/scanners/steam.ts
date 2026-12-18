@@ -72,6 +72,8 @@ export async function scanSteam(custom?: string): Promise<ScannedGame[]> {
       if (/redistributable|steamvr|proton|steam linux runtime|dedicated server|sdk$/i.test(name)) continue;
       seen.add(appid);
       const installdir = String(ci(st, 'installdir') ?? '');
+      // Steam keeps the size of what is on disk in the manifest, so no folder has to be walked.
+      const onDisk = Number(ci(st, 'SizeOnDisk'));
       games.push({
         id: `steam:${appid}`,
         source: 'steam',
@@ -85,7 +87,8 @@ export async function scanSteam(custom?: string): Promise<ScannedGame[]> {
           logo: `${CDN}/${appid}/logo.png`,
           icon: `${CDN}/${appid}/header.jpg`
         },
-        stats: stats.get(appid)
+        stats: stats.get(appid),
+        size: onDisk > 0 ? onDisk : undefined
       });
     }
   }

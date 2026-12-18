@@ -295,5 +295,13 @@ export const mk: Record<string, string> = {
   "Headlines from the gaming press, gathered by Google News.": "Наслови од игрaчкиот печат, собрани од Google Вести.",
   "Google News' gaming headlines": "Игрaчки наслови од Google Вести",
   "Reading the headlines…": "Читање наслови…",
-  "The news could not be reached right now.": "Вестите моментално не се достапни."
+  "The news could not be reached right now.": "Вестите моментално не се достапни.",
+  "Size on disk": "Големина на дискот",
+  "Size": "Големина",
+  "games use {size}": "игрите зафаќаат {size}",
+  "Space used by games": "Простор што го зафаќаат игрите",
+  "{n} games take {size} in all": "{n} игри зафаќаат вкупно {size}",
+  "Show fewer": "Прикажи помалку",
+  "Show all {n}": "Прикажи ги сите {n}",
+  "{n} more not measured yet": "Уште {n} не се измерени"
 };

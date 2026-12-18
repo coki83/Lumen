@@ -28,6 +28,7 @@ export async function scanEpic(custom?: string): Promise<ScannedGame[]> {
       sourceGameId: appName,
       title: m.DisplayName ?? appName,
       installDir: m.InstallLocation,
+      size: Number(m.InstallSize) > 0 ? Number(m.InstallSize) : undefined,
       launch: { kind: 'url', target: `com.epicgames.launcher://apps/${id}?action=launch&silent=true` },
       art: {}
     });

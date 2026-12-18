@@ -16,10 +16,10 @@ import { playSound } from '../lib/sound';
 import type { DesktopLayout, Game, SortKey, SourceId } from '../../shared/types';
 import { Cover, FallbackArt, SourceBadge, heroOf } from '../components/Cover';
 import { Icon, Logo } from '../components/Icon';
-import { Drives, driveCounts } from '../components/Drives';
+import { Drives, driveCounts, driveBytes, size } from '../components/Drives';
 import { Modal, Segmented } from '../components/ui';
 import { api } from '../lib/api';
-import { artOf, lastPlayedOf, minutesOf, mostPlayed, matches, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer, genreTabs, genreName, genresOf, inGenre, toggleGenre, toggleCategory } from '../lib/library';
+import { artOf, lastPlayedOf, minutesOf, sizeOf, mostPlayed, matches, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer, genreTabs, genreName, genresOf, inGenre, toggleGenre, toggleCategory } from '../lib/library';
 import { GENRES, GENRE_ICON } from '../../shared/genres';
 import { TabChips } from './TabsEditor';
 import { SOURCES, SOURCE_ORDER, isEmulation, sourceInfo } from '../lib/sources';
@@ -262,7 +262,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
     if (layout === 'list') {
       return (
         <div className="list">
-          <div className="list-head"><span /><span>{t('Title')}</span><span>{t('Source')}</span><span>{t('Last played')}</span><span>{t('Playtime')}</span><span /></div>
+          <div className="list-head"><span /><span>{t('Title')}</span><span>{t('Source')}</span><span>{t('Last played')}</span><span>{t('Playtime')}</span><span>{t('Size')}</span><span /></div>
           {games.map((g) => (
             <div key={g.id} data-id={g.id} className={`list-row ${g.installed ? '' : 'missing'}`} onClick={() => setSelected(g.id)} onDoubleClick={() => launch(g)} onContextMenu={cardProps(g).onContextMenu}>
               <span className="thumb">{artOf(g).icon || artOf(g).cover ? <img src={artOf(g).icon || artOf(g).cover} alt="" /> : <FallbackArt g={g} />}</span>
@@ -270,6 +270,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
               <span><SourceBadge source={g.source} /> {sourceInfo(g.source).name}</span>
               <span className="muted">{timeAgo(lastPlayedOf(g))}</span>
               <span className="muted">{playtime(minutesOf(g))}</span>
+              <span className="muted">{sizeOf(g) ? size(sizeOf(g)!) : ''}</span>
               <span><button className={`btn small ${g.installed ? 'primary' : ''}`} onClick={(e) => { e.stopPropagation(); launch(g); }}>{g.installed ? <><Icon name="play" size={14} fill /> Play</> : 'Install'}</button></span>
             </div>
           ))}
@@ -468,7 +469,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
         {!navHidden.includes('sec:drives') && (
           <div className="drive-panel">
             <div className="nav-sec">{t('Drive space')}</div>
-            <Drives compact counts={driveCounts(library.games)} />
+            <Drives compact counts={driveCounts(library.games)} bytes={driveBytes(library.games)} />
           </div>
         )}
         <DownloadPanel />
@@ -514,6 +515,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
               <option value="title">A to Z</option>
               <option value="added">{t('Recently added')}</option>
               <option value="source">{t('Launcher')}</option>
+              <option value="size">{t('Size on disk')}</option>
             </select>
           )}
           {!explore && view.kind !== 'home' && (
@@ -714,6 +716,7 @@ function GamePage({ g, onClose, onEdit }: { g: Game; onClose(): void; onEdit(): 
             <div><span>{t('Last played')}</span><b>{timeAgo(lastPlayedOf(g))}</b></div>
             <div><span>{t('Sessions')}</span><b>{g.overrides.playCount ?? 0}</b></div>
             <div><span>{t('Play time')}</span><b>{playtime(minutesOf(g))}</b></div>
+            {sizeOf(g) && <div><span>{t('Size on disk')}</span><b>{size(sizeOf(g)!)}</b></div>}
             <Achievements id={g.id} label={t('Achievements')} />
           </div>
           <div className="spacer" />

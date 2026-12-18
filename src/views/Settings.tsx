@@ -9,7 +9,7 @@ import { rate, useUpdate } from '../lib/update';
 import { useRealKeyboard } from '../lib/keys';
 import type { AccountId, AccountInfo, ArtSourceId, CouchStatus, LogoStyle, PadVideo, Settings, SourceId, VoiceState } from '../../shared/types';
 import { Icon, Logo } from '../components/Icon';
-import { Drives, driveCounts } from '../components/Drives';
+import { Drives, driveCounts, driveBytes, GameSizes } from '../components/Drives';
 import { SAVERS } from '../components/Screensaver';
 import { Cover, SourceBadge, heroOf } from '../components/Cover';
 import { artOf } from '../lib/library';
@@ -212,7 +212,7 @@ export function SettingsPanel({ onClose, tv = false, start }: { onClose(): void;
               {tv && <p className="hint">Tile size in Big Screen is on the Big Screen page, under Card size.</p>}
               <label className="row"><span className="lbl">Sort games by</span>
                 <select className="select" value={s.sort} onChange={(e) => set({ sort: e.target.value as Settings['sort'] })}>
-                  <option value="playtime">Most played</option><option value="recent">Recently played</option><option value="title">A to Z</option><option value="added">Recently added</option><option value="source">Launcher</option>
+                  <option value="playtime">Most played</option><option value="recent">Recently played</option><option value="title">A to Z</option><option value="added">Recently added</option><option value="source">Launcher</option><option value="size">Size on disk</option>
                 </select>
               </label>
               {!tv && <Toggle label="Show titles under covers" checked={s.showTitles} onChange={(v) => set({ showTitles: v })} />}
@@ -391,8 +391,11 @@ export function SettingsPanel({ onClose, tv = false, start }: { onClose(): void;
               <Toggle label="Start Lumen when Windows starts" checked={s.launchOnStartup} onChange={(v) => set({ launchOnStartup: v })} />
               <Toggle label="Minimize Lumen when a game starts" checked={s.minimizeOnLaunch} onChange={(v) => set({ minimizeOnLaunch: v })} />
               <h4>{tx('Drive space')}</h4>
-              <Drives counts={driveCounts(library.games)} />
+              <Drives counts={driveCounts(library.games)} bytes={driveBytes(library.games)} />
               <p className="hint">How much room is left on every drive Windows can see, read again every two minutes while you are looking at this. The count is how many of your installed games sit on that drive. The bar turns amber under a fifth left and red under a tenth, so you can see before a download that a drive is nearly full.</p>
+              <h4>{tx('Space used by games')}</h4>
+              <GameSizes games={library.games} />
+              <p className="hint">How much of your drives each installed game takes, biggest first. Steam and Epic say it themselves; for every other launcher Lumen adds up the game's folder after a scan, one game at a time, never while you are playing, and again once a week since games grow with updates. You can also sort your library by size on disk.</p>
               <h4>About</h4>
               <About />
             </>

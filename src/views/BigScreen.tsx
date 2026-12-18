@@ -3,13 +3,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Game } from '../../shared/types';
 import { Cover, Disc, FallbackArt, SourceBadge, PadBadge, DownloadOverlay, discArtOf, wideChain, PAD_LABEL, heroOf } from '../components/Cover';
 import { Icon, Logo } from '../components/Icon';
-import { Drives, driveCounts } from '../components/Drives';
+import { Drives, driveCounts, driveBytes, size } from '../components/Drives';
 import { useKeyboard } from '../components/Keyboard';
 import { api } from '../lib/api';
 import { Battery } from '../components/Battery';
 import { usePad, usePadInfo, type PadAction } from '../lib/gamepad';
 import { BIG_TABS } from '../lib/nav';
-import { artOf, lastPlayedOf, minutesOf, mostPlayed, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer, genreTabs, genreName, genresOf, toggleGenre, toggleCategory } from '../lib/library';
+import { artOf, lastPlayedOf, minutesOf, sizeOf, mostPlayed, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer, genreTabs, genreName, genresOf, toggleGenre, toggleCategory } from '../lib/library';
 import { GENRES } from '../../shared/genres';
 import { AddGame } from './AddGame';
 import { SOURCES, SOURCE_ORDER, isEmulation, sourceInfo } from '../lib/sources';
@@ -713,6 +713,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
                 <div><span>{t('Last played')}</span><b>{timeAgo(lastPlayedOf(detailGame))}</b></div>
                 <div><span>{t('Sessions')}</span><b>{detailGame.overrides.playCount ?? 0}</b></div>
                 <div><span>{t('Play time')}</span><b>{playtime(minutesOf(detailGame))}</b></div>
+                {sizeOf(detailGame) && <div><span>{t('Size on disk')}</span><b>{size(sizeOf(detailGame)!)}</b></div>}
               </div>
               <DetailInfo id={detailGame.id} />
               {detailGame.overrides.notes && <p className="bs-notes">{detailGame.overrides.notes}</p>}
@@ -794,7 +795,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
           <div className="bs-menu" onClick={(e) => e.stopPropagation()}>
             <h2>{t('Menu')}</h2>
             <div className="bs-menu-sec">{t('Drive space')}</div>
-            <Drives compact counts={driveCounts(library.games)} />
+            <Drives compact counts={driveCounts(library.games)} bytes={driveBytes(library.games)} />
             {menuItems.map((m, i) => (
               <div key={i} className="bs-menu-row">
                 {m.sec && m.sec !== menuItems[i - 1]?.sec && <div className="bs-menu-sec">{m.sec}</div>}

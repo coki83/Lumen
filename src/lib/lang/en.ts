@@ -311,5 +311,13 @@ export const en: Record<string, string> = {
   "Headlines from the gaming press, gathered by Google News.": "Headlines from the gaming press, gathered by Google News.",
   "Google News' gaming headlines": "Google News' gaming headlines",
   "Reading the headlines…": "Reading the headlines…",
-  "The news could not be reached right now.": "The news could not be reached right now."
+  "The news could not be reached right now.": "The news could not be reached right now.",
+  "Size on disk": "Size on disk",
+  "Size": "Size",
+  "games use {size}": "games use {size}",
+  "Space used by games": "Space used by games",
+  "{n} games take {size} in all": "{n} games take {size} in all",
+  "Show fewer": "Show fewer",
+  "Show all {n}": "Show all {n}",
+  "{n} more not measured yet": "{n} more not measured yet"
 };

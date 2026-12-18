@@ -162,7 +162,7 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 22px; 
 
 /* ---------- List ---------- */
 .list { display: flex; flex-direction: column; gap: 4px; }
-.list-head, .list-row { display: grid; grid-template-columns: 48px minmax(200px, 2fr) 1.2fr 1fr .8fr 96px; align-items: center; gap: 14px; padding: 6px 12px; }
+.list-head, .list-row { display: grid; grid-template-columns: 48px minmax(200px, 2fr) 1.2fr 1fr .8fr .7fr 96px; align-items: center; gap: 14px; padding: 6px 12px; }
 .list-head { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
 .list-row { border-radius: 12px; background: color-mix(in srgb, var(--panel) 60%, transparent); border: 1px solid transparent; cursor: pointer; font-size: .9rem; }
 .list-row:hover { border-color: var(--border); background: var(--panel); }
@@ -1323,6 +1323,15 @@ html[data-motion="reduce"] .vibes-games, html[data-motion="reduce"] .pulse-list 
 .drive.full .drive-bar i { background: #e4574f; }
 .drive.full .drive-free { color: #e4574f; }
 .drives.compact .drive small { display: none; }
+.game-sizes { display: flex; flex-direction: column; gap: 6px; }
+.game-sizes-total { margin: 0 0 4px; color: var(--muted); font-size: .86rem; }
+.game-size { display: grid; grid-template-columns: minmax(120px, 1.4fr) 1fr 72px 24px; align-items: center; gap: 10px; font-size: .88rem; }
+.game-size-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game-size-bar { height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+.game-size-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.game-size b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.game-size small { color: var(--muted); }
+.game-sizes .btn { align-self: flex-start; margin-top: 4px; }
 .drives.compact { gap: 8px; }
 .bs .drives, .bs-menu .drives { padding: 2px 14px 10px; gap: 12px; }
 .bs-menu .drive-head { font-size: 1rem; }

@@ -49,6 +49,8 @@ export interface ScannedGame {
   modes?: PlayModes;
   /** Genres found from the Steam store's tags, strongest first. Missing means not looked up yet; empty means looked up, nothing fitted. */
   genres?: string[];
+  /** Bytes the game takes on disk, as its launcher reports it or as Lumen measured its folder. Missing means not known yet. */
+  size?: number;
 }
 
 export type PadSupport = 'full' | 'partial' | 'none';
@@ -89,7 +91,7 @@ export interface Game extends ScannedGame {
 }
 
 export type DesktopLayout = 'grid' | 'list' | 'shelves';
-export type SortKey = 'title' | 'recent' | 'added' | 'playtime' | 'source';
+export type SortKey = 'title' | 'recent' | 'added' | 'playtime' | 'source' | 'size';
 
 export type CardStyle = 'classic' | 'depth' | 'dvd' | 'flat' | 'frame' | 'glass' | 'neon' | 'rgb' | 'shelf' | 'sticker';
 /** The look of the vibes card on Home. 'hidden' leaves it out of both views. */

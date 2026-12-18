@@ -8,6 +8,9 @@ export const artOf = (g: Game): Artwork => ({ ...g.art, ...(g.overrides.art ?? {
 export const minutesOf = (g: Game) => Math.max(g.stats?.minutes ?? 0, g.overrides.playMinutes ?? 0);
 export const lastPlayedOf = (g: Game) => Math.max(g.stats?.lastPlayed ?? 0, g.overrides.lastPlayed ?? 0) || undefined;
 
+/** Bytes a game takes on disk, only while it is installed. Undefined when not known yet. */
+export const sizeOf = (g: Game): number | undefined => (g.installed && g.size ? g.size : undefined);
+
 export function sortGames(games: Game[], key: SortKey): Game[] {
   const list = [...games];
   const byTitle = (a: Game, b: Game) => titleOf(a).localeCompare(titleOf(b), undefined, { sensitivity: 'base', numeric: true });
@@ -18,6 +21,8 @@ export function sortGames(games: Game[], key: SortKey): Game[] {
       return list.sort((a, b) => (b.overrides.addedAt ?? 0) - (a.overrides.addedAt ?? 0) || byTitle(a, b));
     case 'playtime':
       return list.sort((a, b) => minutesOf(b) - minutesOf(a) || (b.overrides.playCount ?? 0) - (a.overrides.playCount ?? 0) || (lastPlayedOf(b) ?? 0) - (lastPlayedOf(a) ?? 0) || byTitle(a, b));
+    case 'size':
+      return list.sort((a, b) => (sizeOf(b) ?? -1) - (sizeOf(a) ?? -1) || byTitle(a, b));
     case 'source':
       return list.sort((a, b) => a.source.localeCompare(b.source) || byTitle(a, b));
     default:

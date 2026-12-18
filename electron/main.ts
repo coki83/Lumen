@@ -30,6 +30,7 @@ import { onVoice, startVoice, stopVoice, voiceState } from './voice';
 import { autoArt, listArt, searchArt } from './art';
 import { autoFreeArt, freeArt, lookup, lookupDetails, steamLocalArt } from './scraper';
 import { scanAll } from './scanners';
+import { measureFolder } from './gamesize';
 import { gogArt } from './scanners/gog';
 import { normTitle, scanOwned } from './scanners/owned';
 import * as store from './store';
@@ -456,6 +457,32 @@ async function doEnrich(state: LibraryState, settings: Settings, force: boolean)
   await enrichPads().catch(() => undefined);
 }
 
+let measuring: Promise<void> | null = null;
+const SIZE_STALE_MS = 7 * 86400000;
+
+/**
+ * Measures the folders of installed games whose launcher gave no size: ones never measured first,
+ * then any not measured for a week (games update and grow). Runs once after a scan, never on a
+ * timer, one game at a time, and holds still while a game is being played.
+ */
+function measureSizes(): Promise<void> {
+  if (!measuring) measuring = doMeasure().finally(() => { measuring = null; });
+  return measuring;
+}
+
+async function doMeasure() {
+  const now = Date.now();
+  const todo = (await store.gamesToMeasure()).filter((g) => !g.at || now - g.at > SIZE_STALE_MS).sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+  let done = 0;
+  for (const g of todo) {
+    const bytes = await measureFolder(g.dir, () => away).catch(() => undefined);
+    if (bytes === undefined) continue;
+    await store.setMeasuredSize(g.id, g.dir, bytes);
+    if (++done % 10 === 0) broadcast(await store.getLibrary());
+  }
+  if (done % 10) broadcast(await store.getLibrary());
+}
+
 let scanInFlight: Promise<LibraryState> | null = null;
 
 /** One scan at a time: the window asks for one at startup and so does main, and a double
@@ -485,6 +512,7 @@ async function runScan(): Promise<LibraryState> {
   owned.games = owned.games.filter((g) => !(g.sourceGameId.startsWith('acct-') && installedTitles.has(`${g.source}|${normTitle(g.title)}`)));
   const state = await store.applyScan(games, owned.games, reports);
   enrichArt(state, settings).catch(() => undefined);
+  measureSizes().catch(() => undefined);
   return state;
 }
 

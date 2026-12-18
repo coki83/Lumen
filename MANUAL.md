@@ -488,6 +488,12 @@ Lumen shows how much room is left on every drive Windows can see: a **Drive spac
 
 The numbers come from Windows itself (the logical disks it reports), including removable drives with games on them, and they are read again every two minutes while a panel is on screen, never while the window is hidden. Nothing is sent anywhere. You can hide the sidebar block in Settings → Menus & weather, where it sits with the Launchers and Collections lists.
 
+### How much room each game takes
+
+Every installed game shows its **Size on disk** on its page (desktop and Big Screen), the list view has a **Size** column, and the sort menu has **Size on disk** to put the biggest games first. Settings → General → **Space used by games** lists all your installed games biggest first, with a bar each, the drive it is on and the total; each drive in the Drive space panel also says how much its games take.
+
+Steam and Epic write the size into their own files (`SizeOnDisk` in Steam's appmanifest, `InstallSize` in Epic's manifest), so those are shown straight away. For every other launcher Lumen adds up the game's folder itself after a scan: one game at a time, a few files at a time, paused while a game is running, and again once a week since games grow with updates. It never walks a whole drive or a system folder, and a folder Windows will not open (Xbox games inside WindowsApps) simply shows no size. Until a game has been measured it shows no size at all and is counted as "not measured yet".
+
 ## Tile styles
 
 Settings → Library → Tile style changes the frame around every game tile, in the desktop view and in Big Screen alike. Each choice is previewed on a real game from your library.
