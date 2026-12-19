@@ -21,6 +21,7 @@ import { clearDownload, downloads, lastDownloads, noteInstallStarted } from './d
 import { padCursor, stopPadCursor } from './cursor';
 import { tuckLauncher } from './launcherwin';
 import { uninstallGame } from './uninstall';
+import { stillInstalled } from './ongone';
 import { achievementsFor } from './achievements';
 import { launcherIcons } from './icons';
 import { downloadsPageName, openDownloadsPage, openLauncherLink } from './handoff';
@@ -136,7 +137,10 @@ async function createWindow() {
   // Nothing may reach the window once it has gone; see live().
   win.on('closed', () => { win = undefined; });
   // Lumen is in front again (restored, clicked, alt-tabbed to): it may wake up.
-  win.on('focus', () => setAway(false));
+  win.on('focus', () => {
+    setAway(false);
+    lookForRemoved().catch(() => undefined);
+  });
   // However Lumen is brought back (the taskbar, alt-tab, a game closing), Big Screen comes back full screen.
   win.on('restore', () => {
     const w = live();
@@ -483,6 +487,57 @@ async function doMeasure() {
   if (done % 10) broadcast(await store.getLibrary());
 }
 
+/** Uninstalls Lumen started, and when to stop waiting for each. */
+const leaving = new Map<string, number>();
+let leaveTimer: NodeJS.Timeout | null = null;
+let leaveScanAt = 0;
+
+/**
+ * Follows an uninstall until the game is really gone. The player can sit on the uninstaller's
+ * question for minutes, so two scans at fixed times missed most of them and the game stayed in
+ * the library as installed until Lumen was restarted. Looking at one folder every few seconds is
+ * nearly free; a full scan only runs when the folder has gone (or, for games whose folder Lumen
+ * cannot read, at most every 45 s). Stops on its own after 20 minutes.
+ */
+function watchLeaving(id: string) {
+  leaving.set(id, Date.now() + 20 * 60 * 1000);
+  if (!leaveTimer) leaveTimer = setTimeout(checkLeaving, 3000);
+}
+
+async function checkLeaving() {
+  leaveTimer = null;
+  let scan = false;
+  let blind = false;
+  for (const [id, until] of leaving) {
+    const g = await store.findGame(id);
+    if (!g || !g.installed) { leaving.delete(id); continue; }
+    const there = await stillInstalled(g).catch(() => undefined);
+    if (there === false) scan = true;
+    else if (there === undefined) blind = true;
+    if (Date.now() > until) { leaving.delete(id); scan = true; }
+  }
+  if (blind && Date.now() - leaveScanAt > 45_000) scan = true;
+  if (scan) {
+    leaveScanAt = Date.now();
+    await doScan().then(broadcast).catch(() => undefined);
+  }
+  if (leaving.size) leaveTimer = setTimeout(checkLeaving, 4000);
+}
+
+let removedCheckAt = 0;
+/**
+ * Coming back to Lumen after removing a game in Steam or another launcher: if any installed
+ * game's folder has gone, scan so it stops showing as installed. Only folders are looked at, and
+ * not more than once every half a minute.
+ */
+async function lookForRemoved() {
+  if (Date.now() - removedCheckAt < 30_000 || scanInFlight) return;
+  removedCheckAt = Date.now();
+  const { games } = await store.getLibrary();
+  const verdicts = await Promise.all(games.filter((g) => g.installed && g.source !== 'manual').map((g) => stillInstalled(g).catch(() => undefined)));
+  if (verdicts.includes(false)) await doScan().then(broadcast);
+}
+
 let scanInFlight: Promise<LibraryState> | null = null;
 
 /** One scan at a time: the window asks for one at startup and so does main, and a double
@@ -544,10 +599,11 @@ function registerIpc() {
       padGone = g.id;
       padCursor(true).catch(() => undefined);
     }
-    // The uninstaller takes a while and Lumen is not told when it finishes, so look again twice.
+    // The uninstaller takes a while and Lumen is not told when it finishes, so it watches for the
+    // game's folder to go, and the game leaves the library as soon as it has.
     if (r.ok) {
       pollDownloads(true).catch(() => undefined);
-      for (const ms of [25000, 90000]) setTimeout(() => doScan().then(broadcast).catch(() => undefined), ms);
+      watchLeaving(g.id);
     }
     return r;
   });

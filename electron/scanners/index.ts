@@ -9,6 +9,7 @@ import { scanRecomp } from './recomp';
 import { scanSteam } from './steam';
 import { scanUbisoft } from './ubisoft';
 import { scanXbox } from './xbox';
+import { keepPresent } from '../ongone';
 
 const SCANNERS: Record<Exclude<SourceId, 'manual'>, (s: Settings) => Promise<ScannedGame[]>> = {
   steam: (s) => scanSteam(s.customPaths.steam),
@@ -29,7 +30,8 @@ export async function scanAll(settings: Settings): Promise<{ games: ScannedGame[
     entries.map(async ([id, fn]) => {
       const t = Date.now();
       try {
-        const games = await fn(settings);
+        // A launcher's list can name games whose folder was already removed; those are not installed.
+        const games = await keepPresent(await fn(settings));
         return { games, report: { source: id as SourceId, found: games.length, ms: Date.now() - t } };
       } catch (e: any) {
         return { games: [], report: { source: id as SourceId, found: 0, error: String(e?.message ?? e), ms: Date.now() - t } };
