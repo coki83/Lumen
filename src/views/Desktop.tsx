@@ -69,7 +69,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
     if (cmd === 'favorites') nav({ kind: 'favorites' });
   });
 
-  const visible = useMemo(() => library.games.filter((g) => !g.overrides.hidden && (g.installed || settings.showUninstalled || g.source === 'manual')), [library.games, settings.showUninstalled]);
+  const visible = useMemo(() => library.games.filter((g) => !g.overrides.hidden && (g.installed || (g.owned && settings.showUninstalled) || g.source === 'manual')), [library.games, settings.showUninstalled]);
   const notInstalledCount = useMemo(() => library.games.filter((g) => !g.overrides.hidden && !g.installed && g.owned).length, [library.games]);
   const counts = useMemo(() => {
     const c: Record<string, number> = {};

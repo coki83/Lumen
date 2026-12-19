@@ -119,6 +119,12 @@ export async function getSettings(): Promise<Settings> {
         if (!settings.bigScreenRows.includes('mostPlayed')) settings.bigScreenRows = ['recent', 'mostPlayed', ...settings.bigScreenRows.filter((r) => r !== 'recent')];
         settings.settingsVersion = 2;
       }
+      // v3: the library shows what is on this PC. A game you remove leaves it; games you own but
+      // have not installed wait under Add a game → Install a game (or come back with the toggle).
+      if ((settings.settingsVersion ?? 1) < 3) {
+        settings.showUninstalled = false;
+        settings.settingsVersion = 3;
+      }
     } catch {
       settings = { ...DEFAULT_SETTINGS };
     }

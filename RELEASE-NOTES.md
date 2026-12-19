@@ -26,6 +26,6 @@ You will see that blue box the first time. It appears because this build is not 
 
 ### New in {{version}}
 
-- **How much room each game takes.** Every installed game now shows its **Size on disk** on its page, in the desktop view and in Big Screen. The list view has a Size column, and the library can be sorted by size, biggest first.
-- **Space used by games** in Settings → General lists your installed games biggest first, with the drive each one is on and the total for all of them. Each drive in the Drive space panel also says how much its games take.
-- Steam and Epic report the size themselves. For GOG, EA, Ubisoft, Battle.net, Amazon, Xbox, emulation and games you added by hand, Lumen adds up the game's folder after a scan, one game at a time, and waits while you are playing.
+- **Uninstalled games leave the library.** Lumen now watches an uninstall until the game's folder is really gone and takes it out of the library right then, however long you sit on the uninstaller's question. A game removed in Steam or another launcher goes too, the next time you come back to Lumen.
+- **Launchers' leftovers no longer count.** Epic, GOG, Ubisoft and others keep records of games whose folder was deleted; a game only counts as installed when its folder is there and not empty.
+- **The library shows what is on this PC.** Games you own but have not installed now wait under **Add a game → Install a game** instead of filling the library. The **Installed only** chip (desktop) or **Not installed** in the Big Screen menu brings them back if you want them shown.
