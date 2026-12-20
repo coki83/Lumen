@@ -103,14 +103,14 @@ export function playDash(video: HTMLVideoElement, url: string, opts: { height?: 
   });
   const get = async (u: string) => {
     const r = await fetch(u, { signal: stop.signal });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (!r.ok) throw new Error(`video part: HTTP ${r.status}${r.status >= 500 ? ` ${(await r.text().catch(() => '')).slice(0, 80)}` : ''}`);
     return r.arrayBuffer();
   };
 
   (async () => {
     await new Promise<void>((res) => ms.addEventListener('sourceopen', () => res(), { once: true }));
     const r = await fetch(url, { signal: stop.signal });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (!r.ok) throw new Error(`trailer list: HTTP ${r.status}${r.status >= 500 ? ` ${(await r.text().catch(() => '')).slice(0, 80)}` : ''}`);
     const track = pickTrack(await r.text(), url, opts.height ?? 720);
     if (!track) throw new Error('No playable video in the trailer');
     if (!MediaSource.isTypeSupported(track.mime)) throw new Error(`Cannot play ${track.mime}`);
