@@ -1,3 +1,4 @@
+import { setSaverUp } from './components/Trailer';
 import { useEffect, useState } from 'react';
 import { useAppActive, useAway } from './lib/focus';
 import { useIdle } from './lib/idle';
@@ -134,6 +135,7 @@ export function App() {
   const idle = useIdle((s.screensaverMinutes ?? 3) * 60000, saverOn);
   const showSaver = saverOn && idle;
   useEffect(() => {
+    setSaverUp(showSaver);
     if (!showSaver) return;
     return () => suppressInput(700);
   }, [showSaver]);

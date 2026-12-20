@@ -191,6 +191,8 @@ export interface Settings {
   wallpaper: WallpaperId;
   videoFile: string;
   bigScreenBackground: 'game' | 'wallpaper';
+  /** Play the selected game's trailer, silently, behind it (Big Screen, the game page, the Desktop backdrop). On unless false. */
+  trailers?: boolean;
   soundPack: 'off' | SoundStyle;
   soundVolume: number;
   music: 'off' | MusicId | 'custom';
@@ -356,6 +358,9 @@ export interface PadBattery {
   percent: number;
 }
 
+/** A game's trailer as Steam serves it: a DASH stream (H.264 video in fragmented MP4). */
+export interface Trailer { name?: string; dash: string; thumb?: string }
+
 export interface GameInfo {
   steamAppId?: number;
   name?: string;
@@ -474,6 +479,7 @@ export interface LumenApi {
   pickFile(kind: 'image' | 'exe' | 'audio' | 'video'): Promise<string | undefined>;
   power(action: PowerAction): Promise<{ ok: boolean; error?: string }>;
   gameInfo(id: string, refresh?: boolean): Promise<GameInfo | null>;
+  gameTrailer?(id: string): Promise<Trailer | null>;
   setGlobalShortcut(accel: string): Promise<boolean>;
   launcherIcons(): Promise<Partial<Record<SourceId, string>>>;
   accounts(): Promise<AccountInfo[]>;

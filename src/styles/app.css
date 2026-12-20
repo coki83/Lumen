@@ -1665,3 +1665,11 @@ html[data-ui="minimal"] .add-tile { background: transparent; backdrop-filter: no
 .bs-tabpick .tick { flex: 0 0 22px !important; color: var(--accent); font-size: 1.2rem; }
 .bs-tabpick .bs-menu-item.focused .tick { color: var(--accent-ink); }
 .bs-tabpick > p { margin-top: 10px; }
+
+/* The selected game's trailer, over its still artwork. It stays invisible until it is really
+   playing, so a slow or failed stream never shows a black box. */
+.trailer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s var(--ease); pointer-events: none; }
+.trailer.on { opacity: 1; }
+.backdrop .trailer { inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); filter: blur(var(--bg-blur)) saturate(1.2); }
+.gp-hero .trailer { z-index: 0; }
+html[data-motion="reduce"] .trailer { display: none; }

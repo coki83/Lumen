@@ -15,6 +15,7 @@ import { Wallpaper } from '../components/Wallpaper';
 import { playSound } from '../lib/sound';
 import type { DesktopLayout, Game, SortKey, SourceId } from '../../shared/types';
 import { Cover, FallbackArt, SourceBadge, heroOf } from '../components/Cover';
+import { Trailer } from '../components/Trailer';
 import { Icon, Logo } from '../components/Icon';
 import { Drives, driveCounts, driveBytes, size } from '../components/Drives';
 import { Modal, Segmented } from '../components/ui';
@@ -399,7 +400,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
           <div className="backdrop-shade wp" />
         </div>
       ) : (
-        <Backdrop url={settings.background === 'image' ? settings.backgroundImage : settings.background === 'hero' ? heroOf(bgGame) : undefined} />
+        <Backdrop url={settings.background === 'image' ? settings.backgroundImage : settings.background === 'hero' ? heroOf(bgGame) : undefined} trailerFor={settings.background === 'hero' && !selectedGame ? bgGame?.id : undefined} />
       )}
 
       <aside className="sidebar">
@@ -616,10 +617,11 @@ function AddStrip({ onPick, owned }: { onPick(step: AddStep): void; owned: numbe
   );
 }
 
-function Backdrop({ url }: { url?: string }) {
+function Backdrop({ url, trailerFor }: { url?: string; trailerFor?: string }) {
   return (
     <div className="backdrop" aria-hidden>
       {url && <img key={url} src={url} alt="" />}
+      {trailerFor && <Trailer gameId={trailerFor} delay={1800} height={480} />}
       <div className="backdrop-shade" />
     </div>
   );
@@ -700,6 +702,7 @@ function GamePage({ g, onClose, onEdit }: { g: Game; onClose(): void; onEdit(): 
       <div className="gamepage">
         <div className="gp-hero">
           {heroOf(g) ? <img src={heroOf(g)} alt="" /> : <FallbackArt g={g} wide bare />}
+          <Trailer gameId={g.id} delay={500} />
           <button className="icon-btn gp-close" onClick={onClose} aria-label={t('Close')}><Icon name="close" /></button>
           <div className="gp-title">
             {a.logo ? <img className="gp-logo" src={a.logo} alt={titleOf(g)} onError={(e) => (e.currentTarget.style.display = 'none')} /> : <h2>{titleOf(g)}</h2>}

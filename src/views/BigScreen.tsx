@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Game } from '../../shared/types';
+import { Trailer } from '../components/Trailer';
 import { Cover, Disc, FallbackArt, SourceBadge, PadBadge, DownloadOverlay, discArtOf, wideChain, PAD_LABEL, heroOf } from '../components/Cover';
 import { Icon, Logo } from '../components/Icon';
 import { Drives, driveCounts, driveBytes, size } from '../components/Drives';
@@ -526,7 +527,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
       <div className={`bs-bg ${settings.bigScreenBackground === 'wallpaper' ? 'wp' : ''}`} aria-hidden>
         {settings.bigScreenBackground === 'wallpaper' ? (
           <Wallpaper kind={wallVideo ? 'video' : settings.wallpaper} video={wallVideo} still={settings.reduceMotion} />
-        ) : bg && <img key={bg} src={bg} alt="" />}
+        ) : <>{bg && <img key={bg} src={bg} alt="" />}<Trailer gameId={(detailGame ?? focused)?.id} /></>}
         <div className="bs-shade" />
       </div>
 
