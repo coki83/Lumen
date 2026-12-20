@@ -26,5 +26,6 @@ You will see that blue box the first time. It appears because this build is not 
 
 ### New in {{version}}
 
-- **Trailers for games you added yourself.** A game added by hand, or one with a short name like "PBZ", now finds its Steam page (and so its trailer, description and reviews) through the `steam_appid.txt` many games carry, Steam artwork, or the name of the folder it is installed in, not only its title.
-- Trailers start as soon as a game is selected, behind Big Screen, on a game's page and behind Home. **Library trailers** is a screensaver choice under **Settings → Big Screen → Screensaver → View**.
+- **Trailers play when you use a controller.** Trailers, behind the selected game and in the Library trailers screensaver, used to wait until Lumen's window had the keyboard focus. Driven by a controller on a TV, the window often never has it, so the trailers never started. Now they play whenever Lumen is on screen, and they still stop while a game is running.
+- **Settings → Appearance** now shows what happened to the last trailer under **Play game trailers**: playing, none on Steam, or the error.
+- Games you added yourself find their Steam page, and their trailer, by the folder they are in. Trailers start as soon as a game is selected, and **Library trailers** is a screensaver choice.

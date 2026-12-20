@@ -7,7 +7,7 @@ import type { Game } from '../../shared/types';
 import { api } from '../lib/api';
 import { useLumen } from '../lib/store';
 import { titleOf } from '../lib/library';
-import { useAppActive } from '../lib/focus';
+import { useAway } from '../lib/focus';
 import { canPlayDash, playDash } from '../lib/dash';
 
 const CLIP_S = 45;
@@ -18,7 +18,7 @@ export function SaverTrailers({ onNone }: { onNone(): void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [game, setGame] = useState<Game | null>(null);
   const [shown, setShown] = useState(false);
-  const active = useAppActive();
+  const active = !useAway();
   const activeRef = useRef(active);
   activeRef.current = active;
 

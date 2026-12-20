@@ -11,6 +11,7 @@ import type { AccountId, AccountInfo, ArtSourceId, CouchStatus, LogoStyle, PadVi
 import { Icon, Logo } from '../components/Icon';
 import { Drives, driveCounts, driveBytes, GameSizes } from '../components/Drives';
 import { SAVERS } from '../components/Screensaver';
+import { useTrailerStatus } from '../components/Trailer';
 import { Cover, SourceBadge, heroOf } from '../components/Cover';
 import { artOf } from '../lib/library';
 import { Modal, Segmented, Slider, Toggle } from '../components/ui';
@@ -185,6 +186,7 @@ export function SettingsPanel({ onClose, tv = false, start }: { onClose(): void;
                 </>
               )}
               <Toggle label="Play game trailers" hint="The selected game's Steam trailer plays silently behind it: in Big Screen, on a game's page, and behind Home when the background is the game's artwork." checked={s.trailers !== false} onChange={(v) => set({ trailers: v })} />
+              <TrailerStatusLine />
               <Toggle label="Reduce motion" hint="Turns off hover zoom and transitions" checked={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
               <AnimSettings />
             </>
@@ -1230,4 +1232,20 @@ function AnimSettings() {
       </div>
     </>
   );
+}
+
+/** What happened to the last trailer, so "I see no trailer" has an answer on screen. */
+function TrailerStatusLine() {
+  const st = useTrailerStatus();
+  const { library } = useLumen();
+  const g = st.gameId ? library.games.find((x) => x.id === st.gameId) : undefined;
+  const name = g ? (g.overrides.title || g.title) : 'the last game';
+  const text =
+    st.state === 'playing' ? `Last trailer: playing for ${name}.` :
+    st.state === 'loading' ? `Last trailer: loading for ${name}…` :
+    st.state === 'none' ? `Last trailer: Steam has none for ${name}, or Lumen could not find the game on Steam.` :
+    st.state === 'nocodec' ? 'Trailers cannot play in this copy of Lumen: its video player has no H.264 support.' :
+    st.state === 'error' ? `Last trailer: ${name} failed (${st.detail ?? 'unknown error'}).` :
+    g ? `Trailers are off${g ? '' : ''}.` : '';
+  return text ? <p className="hint">{text}</p> : null;
 }

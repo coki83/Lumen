@@ -126,7 +126,7 @@ export function playDash(video: HTMLVideoElement, url: string, opts: { height?: 
       await nearEnough((i - skip) * track.segSeconds);
       if (stop.signal.aborted) return;
       await appended(sb, await get(track.media(i)));
-      if (i === skip && (opts.mayPlay?.() ?? true)) video.play().catch(() => undefined);
+      if (i === skip && (opts.mayPlay?.() ?? true)) video.play().catch((e) => { if (e?.name !== 'AbortError' && !stop.signal.aborted) opts.onError?.(e); });
     }
     if (!stop.signal.aborted && ms.readyState === 'open') ms.endOfStream();
     video.loop = opts.loop !== false;
