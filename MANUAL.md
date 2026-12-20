@@ -259,7 +259,7 @@ Each game page has an About section with the description, developer, publisher, 
 
 ## Trailers behind the selected game
 
-As soon as a game is selected, its Steam trailer fades in behind it, without sound: behind Big Screen (when its background is **Selected game**), at the top of a game's page in the desktop view, and behind Home when Appearance → Background is the game's artwork. Games from other launchers use the trailer of their Steam store match; a game with no match keeps its still artwork.
+As soon as a game is selected, its Steam trailer fades in behind it, without sound: behind Big Screen (when its background is **Selected game**), at the top of a game's page in the desktop view, and behind Home when Appearance → Background is the game's artwork. Games from other launchers, and games you added yourself, use the trailer of their Steam store match. Lumen finds that match from the game's own `steam_appid.txt` (next to the exe or up to four folders above it), from Steam artwork, or by searching the store for the game's title and then its folder names, so a game you named "PBZ" in a folder called "Phantom Blade Zero" is still found. A game with no match keeps its still artwork.
 
 - Steam serves trailers as DASH streams only, so Lumen plays them itself (`src/lib/dash.ts`): it picks the 720p track (480p behind the blurred Home backdrop), skips the first few seconds of publisher cards, and loops the first 90 seconds.
 - Segments are fetched only a little ahead of the playhead, so scrolling past games or leaving a trailer paused costs nothing. It pauses while a game, another window or the screensaver is in front.
