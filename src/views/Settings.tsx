@@ -183,6 +183,7 @@ export function SettingsPanel({ onClose, tv = false, start }: { onClose(): void;
                   <Slider label="Dim" value={s.backgroundDim} min={0.2} max={0.95} step={0.05} onChange={(v) => set({ backgroundDim: v })} format={(v) => `${Math.round(v * 100)}%`} />
                 </>
               )}
+              <Toggle label="Play game trailers" hint="The selected game's Steam trailer plays silently behind it: in Big Screen, on a game's page, and behind Home when the background is the game's artwork." checked={s.trailers !== false} onChange={(v) => set({ trailers: v })} />
               <Toggle label="Reduce motion" hint="Turns off hover zoom and transitions" checked={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
               <AnimSettings />
             </>
@@ -281,6 +282,7 @@ export function SettingsPanel({ onClose, tv = false, start }: { onClose(): void;
               <label className="row"><span className="lbl">Background</span>
                 <Segmented value={s.bigScreenBackground} onChange={(v) => set({ bigScreenBackground: v })} options={[{ value: 'game', label: 'Selected game' }, { value: 'wallpaper', label: 'Live wallpaper' }]} />
               </label>
+              {s.bigScreenBackground === 'game' && <Toggle label="Play trailers behind the selected game" hint="After a moment on a game, its Steam trailer plays silently behind it. Off with Reduce motion." checked={s.trailers !== false} onChange={(v) => set({ trailers: v })} />}
               {s.bigScreenBackground === 'wallpaper' && <p className="hint">Uses whatever is chosen in Appearance → Background: the live wallpaper, your own video, or the one that follows your controller.</p>}
               <h4>Screensaver</h4>
               <label className="row"><span className="lbl">Start after</span>

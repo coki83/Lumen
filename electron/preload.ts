@@ -29,6 +29,7 @@ const api: LumenApi = {
   openFolder: (p) => ipcRenderer.invoke('shell:openFolder', p),
   power: (a) => ipcRenderer.invoke('power', a),
   gameInfo: (id, refresh) => ipcRenderer.invoke('game:info', id, refresh),
+  gameTrailer: (id) => ipcRenderer.invoke('game:trailer', id),
   setGlobalShortcut: (a) => ipcRenderer.invoke('shortcut:global', a),
   accounts: () => ipcRenderer.invoke('accounts:list'),
   launcherIcons: () => ipcRenderer.invoke('launcher:icons'),

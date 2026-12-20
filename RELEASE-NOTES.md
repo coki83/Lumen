@@ -26,6 +26,6 @@ You will see that blue box the first time. It appears because this build is not 
 
 ### New in {{version}}
 
-- **Uninstalled games leave the library.** Lumen now watches an uninstall until the game's folder is really gone and takes it out of the library right then, however long you sit on the uninstaller's question. A game removed in Steam or another launcher goes too, the next time you come back to Lumen.
-- **Launchers' leftovers no longer count.** Epic, GOG, Ubisoft and others keep records of games whose folder was deleted; a game only counts as installed when its folder is there and not empty.
-- **The library shows what is on this PC.** Games you own but have not installed now wait under **Add a game → Install a game** instead of filling the library. The **Installed only** chip (desktop) or **Not installed** in the Big Screen menu brings them back if you want them shown.
+- **Trailers play behind the selected game.** Rest on a game for a moment and its Steam trailer fades in, silently, behind it: in Big Screen, on a game's page in the desktop view, and behind Home when the background is set to the game's artwork. Moving on brings the next game's trailer.
+- It plays the first minute and a half on a loop, fetches only a little ahead of what is on screen, and pauses while a game, another window or the screensaver is in front.
+- Turn it off in **Settings → Appearance → Play game trailers** (or **Settings → Big Screen**). Reduce motion turns it off too. Games with no Steam store page keep their still artwork.

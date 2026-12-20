@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS: Settings = {
   wallpaper: 'waves',
   videoFile: '',
   bigScreenBackground: 'game',
+  trailers: true,
   soundPack: 'lumen',
   soundVolume: 0.5,
   music: 'off',

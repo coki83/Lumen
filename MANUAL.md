@@ -257,6 +257,14 @@ Xbox mode needs Windows 11 24H2 or newer. AnyFSE, OmniConsole and the Xbox Full 
 
 Each game page has an About section with the description, developer, publisher, release date, genres, features, Metacritic score and screenshots from the official Steam store API, plus links to the Steam store and to SteamDB. SteamDB has no public API and doesn't allow automated scraping, so Lumen links to it instead of pulling data from it. Non-Steam games are matched to the Steam store by name, and the page says so. Results are cached for a week.
 
+## Trailers behind the selected game
+
+When the selection rests on a game for a moment, its Steam trailer fades in behind it, without sound: behind Big Screen (when its background is **Selected game**), at the top of a game's page in the desktop view, and behind Home when Appearance → Background is the game's artwork. Games from other launchers use the trailer of their Steam store match; a game with no match keeps its still artwork.
+
+- Steam serves trailers as DASH streams only, so Lumen plays them itself (`src/lib/dash.ts`): it picks the 720p track (480p behind the blurred Home backdrop), skips the first few seconds of publisher cards, and loops the first 90 seconds.
+- Segments are fetched only a little ahead of the playhead, so scrolling past games or leaving a trailer paused costs nothing. It pauses while a game, another window or the screensaver is in front.
+- **Settings → Appearance → Play game trailers** turns it off (also under Settings → Big Screen). Reduce motion turns it off as well.
+
 ## Voice control
 
 Say **“OK Lumen”** and then a command. It is off until you turn it on, in Settings → Controls → Voice.

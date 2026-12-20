@@ -208,6 +208,8 @@ export function createMockApi(): LumenApi {
     saveText: async () => true,
     openFolder: async () => undefined,
     power: async (a) => (a === 'quit' ? { ok: true } : { ok: false, error: 'Power options work in the desktop app' }),
+    // A real Steam trailer, so the browser preview exercises the player where H.264 is available.
+    gameTrailer: async () => ({ name: 'Sample trailer', dash: 'https://video.akamai.steamstatic.com/store_trailers/2694490/448308184/f5a86807fbafca52108f142b8ee7b9e0ec40d2b9/1797027314/dash_h264.mpd' }),
     gameInfo: async (id) => {
       const g = state.games.find((x) => x.id === id);
       if (!g) return null;

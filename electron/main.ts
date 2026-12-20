@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import type { AccountId, GameOverrides, LibraryState, PadSupport, PlayModes, PowerAction, PulseKind, Settings, SourceId } from '../shared/types';
 import { gameInfo } from './info';
+import { trailerFor } from './trailers';
 import { accountGames, accountsInfo, signIn, signOut } from './accounts';
 import { deals } from './deals';
 import { pulse } from './pulse';
@@ -833,6 +834,10 @@ function registerIpc() {
     } catch {
       return null;
     }
+  });
+  ipcMain.handle('game:trailer', async (_e, id: string) => {
+    const g = await store.findGame(id);
+    return g ? trailerFor(g).catch(() => null) : null;
   });
   ipcMain.handle('accounts:list', () => accountsInfo());
   ipcMain.handle('launcher:icons', () => launcherIcons());
