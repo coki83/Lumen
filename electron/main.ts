@@ -514,6 +514,12 @@ async function checkLeaving() {
   for (const [id, until] of leaving) {
     const g = await store.findGame(id);
     if (!g || !g.installed) { leaving.delete(id); continue; }
+    if (g.source === 'manual') {
+      // No scan needed: the program is either there or not.
+      if ((await stillInstalled(g)) === false) { leaving.delete(id); await store.checkManual(stillInstalled); broadcast(await store.getLibrary()); }
+      else if (Date.now() > until) leaving.delete(id);
+      continue;
+    }
     const there = await stillInstalled(g).catch(() => undefined);
     if (there === false) scan = true;
     else if (there === undefined) blind = true;
@@ -537,8 +543,10 @@ async function lookForRemoved() {
   if (Date.now() - removedCheckAt < 30_000 || scanInFlight) return;
   removedCheckAt = Date.now();
   const { games } = await store.getLibrary();
-  const verdicts = await Promise.all(games.filter((g) => g.installed && g.source !== 'manual').map((g) => stillInstalled(g).catch(() => undefined)));
+  const verdicts = await Promise.all(games.filter((g) => g.installed).map((g) => stillInstalled(g).catch(() => undefined)));
   if (verdicts.includes(false)) await doScan().then(broadcast);
+  // A program added by hand that has come back (a drive plugged in again) shows again.
+  else if (await store.checkManual(stillInstalled)) broadcast(await store.getLibrary());
 }
 
 let scanInFlight: Promise<LibraryState> | null = null;
@@ -568,6 +576,7 @@ async function runScan(): Promise<LibraryState> {
   // so drop the ones that are already installed (same launcher, same name).
   const installedTitles = new Set(games.map((g) => `${g.source}|${normTitle(g.title)}`));
   owned.games = owned.games.filter((g) => !(g.sourceGameId.startsWith('acct-') && installedTitles.has(`${g.source}|${normTitle(g.title)}`)));
+  await store.checkManual(stillInstalled);
   const state = await store.applyScan(games, owned.games, reports);
   enrichArt(state, settings).catch(() => undefined);
   measureSizes().catch(() => undefined);

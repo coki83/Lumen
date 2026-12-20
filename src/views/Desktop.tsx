@@ -20,7 +20,7 @@ import { Icon, Logo } from '../components/Icon';
 import { Drives, driveCounts, driveBytes, size } from '../components/Drives';
 import { Modal, Segmented } from '../components/ui';
 import { api } from '../lib/api';
-import { artOf, lastPlayedOf, minutesOf, sizeOf, mostPlayed, matches, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer, genreTabs, genreName, genresOf, inGenre, toggleGenre, toggleCategory } from '../lib/library';
+import { artOf, lastPlayedOf, minutesOf, sizeOf, mostPlayed, matches, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer, genreTabs, genreName, genresOf, inGenre, toggleGenre, toggleCategory, goneManual } from '../lib/library';
 import { GENRES, GENRE_ICON } from '../../shared/genres';
 import { TabChips } from './TabsEditor';
 import { SOURCES, SOURCE_ORDER, isEmulation, sourceInfo } from '../lib/sources';
@@ -38,7 +38,7 @@ type View = { kind: 'home' } | { kind: 'all' } | { kind: 'favorites' } | { kind:
 const sameView = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b);
 
 export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
-  const { library, settings, saveSettings, scan, scanning, launch, update, uninstall, setCategories } = useLumen();
+  const { forget, library, settings, saveSettings, scan, scanning, launch, update, uninstall, setCategories } = useLumen();
   const [view, setView] = useState<View>({ kind: 'home' });
   const [typed, setQ] = useState('');
   // The box keeps up with your typing even with thousands of games: the list is allowed to
@@ -70,7 +70,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
     if (cmd === 'favorites') nav({ kind: 'favorites' });
   });
 
-  const visible = useMemo(() => library.games.filter((g) => !g.overrides.hidden && (g.installed || (g.owned && settings.showUninstalled) || g.source === 'manual')), [library.games, settings.showUninstalled]);
+  const visible = useMemo(() => library.games.filter((g) => !g.overrides.hidden && (g.installed || (g.owned && settings.showUninstalled))), [library.games, settings.showUninstalled]);
   const notInstalledCount = useMemo(() => library.games.filter((g) => !g.overrides.hidden && !g.installed && g.owned).length, [library.games]);
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -304,9 +304,9 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
    * pick was the slowest thing in the view.
    */
   const shelves = useMemo(() => ({
-    recent: recentGames(visible, 14).filter((g) => matches(g, q)),
+    recent: recentGames(visible.filter((g) => g.installed), 14).filter((g) => matches(g, q)),
     favs: sortGames(visible.filter((g) => g.overrides.favorite && matches(g, q)), 'playtime'),
-    most: mostPlayed(visible, 14).filter((g) => matches(g, q)),
+    most: mostPlayed(visible.filter((g) => g.installed), 14).filter((g) => matches(g, q)),
     fresh: newGames(visible, 30, 14).filter((g) => matches(g, q)).slice(0, 14),
     cats: library.categories.map((c) => ({ name: c, games: sortGames(visible.filter((g) => g.overrides.categories?.includes(c) && matches(g, q)), 'title') })),
     genres: genreTabs(visible, settings).map((x) => ({ ...x, games: sortGames(x.games.filter((g) => matches(g, q)), 'playtime').slice(0, 20) })),
@@ -367,7 +367,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
             )}
           </section>
         )}
-        {!q && <AddStrip onPick={setAdding} owned={notInstalledCount} />}
+        {!q && <AddStrip onPick={setAdding} owned={notInstalledCount} gone={goneManual(library.games).length} />}
         {Shelf({ name: t('Continue playing'), games: recent, v: { kind: 'recent' } })}
         {Shelf({ name: t('New to the library'), games: shelves.fresh, v: { kind: 'new' } })}
         {Shelf({ name: t('Most played'), games: shelves.most, v: { kind: 'all' } })}
@@ -576,6 +576,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
           <div className="ctx-sec" />
           {menuGame.installDir && <button onClick={() => { api.openFolder(menuGame.installDir!); setMenu(null); }}><Icon name="folder" size={14} /> {t('Open install folder')}</button>}
           <button onClick={() => { update(menuGame.id, { hidden: !menuGame.overrides.hidden }); setMenu(null); }}><Icon name="eyeOff" size={14} /> {menuGame.overrides.hidden ? 'Unhide' : 'Hide'}</button>
+          {menuGame.source === 'manual' && <button onClick={() => { forget(menuGame); setMenu(null); }}><Icon name="trash" size={14} /> {t('Remove from library')}</button>}
           {menuGame.installed && <button className="danger" onClick={() => { setRemoving(menuGame.id); setMenu(null); }}><Icon name="trash" size={14} /> {t('Uninstall')}</button>}
         </div>
       )}
@@ -601,7 +602,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
 }
 
 /** The way to add games, right on Home: install one you own, or put one that is on this PC in the library. */
-function AddStrip({ onPick, owned }: { onPick(step: AddStep): void; owned: number }) {
+function AddStrip({ onPick, owned, gone }: { onPick(step: AddStep): void; owned: number; gone: number }) {
   return (
     <section className="add-strip">
       <span className="eyebrow"><Icon name="plus" size={14} /> {t('Add games')}</span>
@@ -613,6 +614,12 @@ function AddStrip({ onPick, owned }: { onPick(step: AddStep): void; owned: numbe
         <Icon name="folder" size={20} />
         <span><b>{t('Add one on this PC')}</b><small>{t('Put it in your library first, then play')}</small></span>
       </button>
+      {gone > 0 && (
+        <button className="add-tile" onClick={() => onPick('gone')}>
+          <Icon name="trash" size={20} />
+          <span><b>{t('Remove games that are gone')}</b><small>{t('{n} you added are no longer on this PC', { n: gone })}</small></span>
+        </button>
+      )}
     </section>
   );
 }

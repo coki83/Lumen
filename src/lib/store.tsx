@@ -19,6 +19,8 @@ interface Ctx {
   /** Starts the game's own uninstaller. The caller asks the player first. */
   uninstall(g: Game): Promise<void>;
   update(id: string, patch: GameOverrides): Promise<void>;
+  /** Takes a game out of the library without touching the PC: a hand-added one is deleted, any other is hidden. */
+  forget(g: Game): Promise<void>;
   saveSettings(patch: Partial<Settings>): Promise<void>;
   setCategories(c: string[]): Promise<void>;
   renameCategory(from: string, to: string): Promise<void>;
@@ -129,6 +131,12 @@ export function LumenProvider({ children }: { children: ReactNode }) {
       update: async (id, patch) => {
         await api.updateGame(id, patch);
         setLibrary(await api.getLibrary());
+      },
+      forget: async (g) => {
+        if (g.source === 'manual') await api.removeGame(g.id);
+        else await api.updateGame(g.id, { hidden: true });
+        setLibrary(await api.getLibrary());
+        notify(t('{game} was removed from your library.', { game: g.overrides.title || g.title }));
       },
       saveSettings: async (patch) => {
         setSettings((s) => (s ? { ...s, ...patch } : s));

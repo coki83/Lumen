@@ -26,6 +26,8 @@ You will see that blue box the first time. It appears because this build is not 
 
 ### New in {{version}}
 
+- **Remove games you added yourself, whenever you like.** A game added by hand is now checked for its program; once that file is gone it shows as not installed, and **Add a game → Remove games that are gone** lists them with a Remove button each (or Remove all). In Big Screen, a game's page has **Remove from library** for any game you added and any game that is not installed; it asks first and never touches your PC.
+- **Continue playing, Most played and Recently added only show games on this PC**, even with Not installed: Shown.
 - **Trailers that failed with "Failed to fetch" now play.** The trailer stream from Steam now comes in through Lumen's own background process, the same way the game details already reach you, instead of being fetched by the window. It still streams online; nothing is saved to your PC.
 - Settings → Appearance shows what happened to the last trailer under **Play game trailers**, so a missing one can be explained.
 - Trailers play when you use a controller on the TV, start as soon as a game is selected, and **Library trailers** is a screensaver choice.

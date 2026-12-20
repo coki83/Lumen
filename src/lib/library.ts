@@ -128,3 +128,12 @@ export function hueFor(s: string): number {
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
   return h % 360;
 }
+
+/**
+ * Whether "Remove from library" is offered for a game: anything you added by hand, and any game
+ * that is not on this PC. An installed launcher game is not, since its launcher would only bring it back.
+ */
+export const canForget = (g: Game) => g.source === 'manual' || !g.installed;
+
+/** Games added by hand whose program has gone from this PC. */
+export const goneManual = (games: Game[]) => games.filter((g) => g.source === 'manual' && !g.installed);

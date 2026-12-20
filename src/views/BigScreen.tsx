@@ -10,7 +10,7 @@ import { api } from '../lib/api';
 import { Battery } from '../components/Battery';
 import { usePad, usePadInfo, type PadAction } from '../lib/gamepad';
 import { BIG_TABS } from '../lib/nav';
-import { artOf, lastPlayedOf, minutesOf, sizeOf, mostPlayed, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer, genreTabs, genreName, genresOf, toggleGenre, toggleCategory } from '../lib/library';
+import { artOf, lastPlayedOf, minutesOf, sizeOf, mostPlayed, playtime, recentGames, sortGames, timeAgo, titleOf, newGames, singlePlayer, genreTabs, genreName, genresOf, toggleGenre, toggleCategory, canForget } from '../lib/library';
 import { GENRES } from '../../shared/genres';
 import { AddGame } from './AddGame';
 import { SOURCES, SOURCE_ORDER, isEmulation, sourceInfo } from '../lib/sources';
@@ -74,7 +74,7 @@ function useIdleCursor(idleMs = 2500) {
 }
 
 export function BigScreen({ onExit }: { onExit(): void }) {
-  const { library, settings, downloads, launch, update, uninstall, scan, saveSettings, scanning, setCategories } = useLumen();
+  const { library, settings, downloads, launch, update, uninstall, forget, scan, saveSettings, scanning, setCategories } = useLumen();
   // Adding a game (install one you own, or add one on this PC) opens the same window as the desktop's.
   const [adding, setAdding] = useState(false);
   // The list of tabs a game can be ticked into, opened from its page. The number is the focused line.
@@ -86,6 +86,8 @@ export function BigScreen({ onExit }: { onExit(): void }) {
   const [detail, setDetail] = useState<string | null>(null);
   // Uninstalling takes files off the PC, so the buttons turn into a yes or no first.
   const [confirmRemove, setConfirmRemove] = useState(false);
+  // "Remove from library" asks first too: a game you added by hand is gone for good once removed.
+  const [confirmForget, setConfirmForget] = useState(false);
   const padInfo = usePadInfo();
   const [detailBtn, setDetailBtn] = useState(0);
   const [menu, setMenu] = useState(false);
@@ -200,12 +202,15 @@ export function BigScreen({ onExit }: { onExit(): void }) {
   );
   const homeRows: Row[] = useMemo(() => {
     const out: Row[] = [];
+    // Continue playing, Most played and Recently added are for starting a game, so they only ever
+    // hold games on this PC, even with "Not installed: Shown": a removed game left them otherwise.
+    const onPc = visible.filter((g) => g.installed);
     for (const id of settings.bigScreenRows) {
-      if (id === 'recent') out.push({ id, name: t('Continue playing'), games: recentGames(visible, 20) });
-      if (id === 'mostPlayed') out.push({ id, name: t('Most played'), games: mostPlayed(visible, 20) });
+      if (id === 'recent') out.push({ id, name: t('Continue playing'), games: recentGames(onPc, 20) });
+      if (id === 'mostPlayed') out.push({ id, name: t('Most played'), games: mostPlayed(onPc, 20) });
       if (id === 'favorites') out.push({ id, name: t('Favorites'), games: sortGames(visible.filter((g) => g.overrides.favorite), 'title') });
       if (id === 'all') out.push({ id, name: t('All games'), games: sortGames(visible, 'playtime') });
-      if (id === 'added') out.push({ id, name: t('Recently added'), games: sortGames(visible, 'added').slice(0, 20) });
+      if (id === 'added') out.push({ id, name: t('Recently added'), games: sortGames(onPc, 'added').slice(0, 20) });
       if (id === 'genres') for (const g of genreTabs(visible, settings)) out.push({ id: `g:${g.id}`, name: g.name, games: sortGames(g.games, 'playtime') });
       if (id === 'collections') for (const c of library.categories) out.push({ id: `c:${c}`, name: c, games: sortGames(visible.filter((g) => g.overrides.categories?.includes(c)), 'title') });
       if (id === 'sources') for (const s of SOURCE_ORDER) out.push({ id: `s:${s}`, name: sourceInfo(s).name, games: sortGames(visible.filter((g) => g.source === s), 'title') });
@@ -294,6 +299,11 @@ export function BigScreen({ onExit }: { onExit(): void }) {
   const detailActions = useMemo(() => {
     const g = detailGame;
     if (!g) return [] as { label: string; icon?: JSX.Element; kind?: string; run(): void }[];
+    if (confirmForget)
+      return [
+        { label: t('Keep it'), run: () => { setConfirmForget(false); setDetailBtn(0); } },
+        { label: t('Remove {game} from library', { game: titleOf(g) }), kind: 'danger', icon: <Icon name="trash" size={22} />, run: () => { setConfirmForget(false); setDetailBtn(0); setDetail(null); forget(g); } }
+      ];
     if (confirmRemove)
       return [
         { label: t('Keep it'), run: () => { setConfirmRemove(false); setDetailBtn(0); } },
@@ -305,11 +315,12 @@ export function BigScreen({ onExit }: { onExit(): void }) {
     ];
     list.push({ label: t('Tabs'), icon: <Icon name="tag" size={22} />, run: () => setTabPick(0) });
     if (g.installed) list.push({ label: t('Uninstall'), icon: <Icon name="trash" size={22} />, run: () => { setConfirmRemove(true); setDetailBtn(0); } });
+    if (canForget(g)) list.push({ label: t('Remove from library'), icon: <Icon name="eyeOff" size={22} />, run: () => { setConfirmForget(true); setDetailBtn(0); } });
     list.push({ label: t('Back'), run: () => setDetail(null) });
     return list;
-  }, [detailGame, confirmRemove, launch, update, uninstall]);
+  }, [detailGame, confirmRemove, confirmForget, launch, update, uninstall, forget]);
 
-  useEffect(() => { setConfirmRemove(false); }, [detail]);
+  useEffect(() => { setConfirmRemove(false); setConfirmForget(false); }, [detail]);
 
   const rowsRef = useRef<HTMLDivElement>(null);
   // the column you were last on in each row, so a row keeps its place when you come back to it
@@ -440,9 +451,9 @@ export function BigScreen({ onExit }: { onExit(): void }) {
       if (a === 'left') setDetailBtn((i) => (i + n - 1) % n);
       else if (a === 'right') setDetailBtn((i) => (i + 1) % n);
       else if (a === 'a') acts[Math.min(detailBtn, n - 1)]?.run();
-      else if (a === 'x') { if (!confirmRemove) launch(detailGame); }
-      else if (a === 'y') { if (!confirmRemove) update(detailGame.id, { favorite: !detailGame.overrides.favorite }); }
-      else if (a === 'b') { if (confirmRemove) { setConfirmRemove(false); setDetailBtn(0); } else setDetail(null); }
+      else if (a === 'x') { if (!confirmRemove && !confirmForget) launch(detailGame); }
+      else if (a === 'y') { if (!confirmRemove && !confirmForget) update(detailGame.id, { favorite: !detailGame.overrides.favorite }); }
+      else if (a === 'b') { if (confirmRemove || confirmForget) { setConfirmRemove(false); setConfirmForget(false); setDetailBtn(0); } else setDetail(null); }
       return;
     }
     switch (a) {
@@ -718,6 +729,7 @@ export function BigScreen({ onExit }: { onExit(): void }) {
               </div>
               <DetailInfo id={detailGame.id} />
               {detailGame.overrides.notes && <p className="bs-notes">{detailGame.overrides.notes}</p>}
+              {confirmForget && <p className="bs-warn">{detailGame.source === 'manual' ? t('This only takes the game out of Lumen; nothing on your PC is touched. You can add it again with Add a game.') : t('This only hides the game in Lumen; nothing on your PC or in your account is touched. Hidden games can be shown again from the desktop view.')}</p>}
               {confirmRemove && <p className="bs-warn">This takes the game's files off your PC. {sourceInfo(detailGame.source).name} does the removing and may ask again. The game stays in your account.</p>}
               <div className="bs-actions">
                 {detailActions.map((act, i) => (
