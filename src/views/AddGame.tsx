@@ -44,7 +44,7 @@ export function AddGame({ onClose, start = 'choose', onStore }: { onClose(): voi
         )}
         {!installable.length ? (
           <div className="empty small">
-            <p>{t('Every game Lumen knows you own is already installed. Sign in to more launchers in Settings → Accounts to see the rest of what you own, or get a new one from a store.')}</p>
+            <p>{t('Every game Lumen knows you own is already installed. Sign in to more launchers in Settings → Launchers & accounts to see the rest of what you own, or get a new one from a store.')}</p>
             {onStore && <div className="row-btns">
               <button className="btn" onClick={() => { onStore('steam'); onClose(); }}>{t('Steam store')}</button>
               <button className="btn" onClick={() => { onStore('epic'); onClose(); }}>{t('Epic store')}</button>

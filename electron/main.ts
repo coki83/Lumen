@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import type { AccountId, GameOverrides, LibraryState, PadSupport, PlayModes, PowerAction, PulseKind, Settings, SourceId } from '../shared/types';
 import { gameInfo } from './info';
 import { trailerFor } from './trailers';
-import { accountGames, accountsInfo, signIn, signOut } from './accounts';
+import { accountGames, accountsInfo, signedInIds, signIn, signOut } from './accounts';
 import { deals } from './deals';
 import { pulse } from './pulse';
 import { bundledPadVideos } from './padbg';
@@ -551,9 +551,9 @@ function doScan(): Promise<LibraryState> {
 async function runScan(): Promise<LibraryState> {
   const settings = await store.getSettings();
   const { games, reports } = await scanAll(settings);
-  const owned = await scanOwned(settings, games);
+  const owned = await scanOwned(settings, games, await signedInIds());
   // Signed-in accounts give the most complete list, so they go first and win duplicates.
-  const acct = await accountGames();
+  const acct = await accountGames(settings.enabledSources);
   const ownedIds = new Set(acct.games.map((g) => g.id));
   const acctTitles = new Set(acct.games.map((g) => `${g.source}|${normTitle(g.title)}`));
   owned.games = [...acct.games, ...owned.games.filter((g) => !ownedIds.has(g.id) && !(g.id.startsWith('galaxy:') && acctTitles.has(`${g.source}|${normTitle(g.title)}`)))];
@@ -844,6 +844,10 @@ function registerIpc() {
   ipcMain.handle('accounts:signIn', async (_e, id: AccountId) => {
     try {
       const accounts = await signIn(id, live());
+      // An account you sign in to is the one that launcher uses from then on: if the launcher
+      // was switched off, signing in switches it back on, so its games come in on this scan.
+      const st = await store.getSettings();
+      if (st.enabledSources[id] === false) await store.saveSettings({ enabledSources: { ...st.enabledSources, [id]: true } });
       doScan().then(broadcast).catch(() => undefined);
       return { ok: true, accounts };
     } catch (e: any) {

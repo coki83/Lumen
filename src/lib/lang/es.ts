@@ -198,6 +198,7 @@ export const es: Record<string, string> = {
   'Sound & music': 'Sonido y música',
   'Controls': 'Controles',
   'Accounts': 'Cuentas',
+  'Launchers & accounts': 'Launchers y cuentas',
   'Artwork': 'Imágenes',
   'General': 'General',
   'Menus & weather': 'Menús y tiempo',

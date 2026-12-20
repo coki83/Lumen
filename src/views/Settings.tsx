@@ -28,8 +28,7 @@ const TABS = [
   { id: 'look', label: 'Appearance', icon: 'palette' },
   { id: 'library', label: 'Library', icon: 'library' },
   { id: 'tabs', label: 'Tabs', icon: 'tag' },
-  { id: 'accounts', label: 'Accounts', icon: 'lock' },
-  { id: 'sources', label: 'Launchers', icon: 'refresh' },
+  { id: 'sources', label: 'Launchers & accounts', icon: 'lock' },
   { id: 'sound', label: 'Sound & music', icon: 'music' },
   { id: 'controls', label: 'Controls', icon: 'keyboard' },
   { id: 'big', label: 'Big Screen', icon: 'tv' },
@@ -59,7 +58,9 @@ const useTv = () => useContext(TvMode);
 export function SettingsPanel({ onClose, tv = false, start }: { onClose(): void; tv?: boolean; start?: string }) {
   const { settings: s, saveSettings, library, scan, scanning } = useLumen();
   const acc = useAccounts();
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>((TABS.find((x) => x.id === start)?.id) ?? (tv ? 'big' : 'look'));
+  // Accounts and Launchers are one tab now; an old link to Accounts lands on it.
+  const startTab = start === 'accounts' ? 'sources' : start;
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>((TABS.find((x) => x.id === startTab)?.id) ?? (tv ? 'big' : 'look'));
   const set = (p: Partial<Settings>) => saveSettings(p);
   // On a TV the Big Screen page is what you came for, so it leads.
   const tabs = tv ? [...TABS].sort((a, b) => Number(b.id === 'big') - Number(a.id === 'big')) : TABS;
@@ -226,26 +227,8 @@ export function SettingsPanel({ onClose, tv = false, start }: { onClose(): void;
 
           {tab === 'sources' && (
             <>
-              <p className="hint">Lumen reads what each launcher has installed and starts games through that launcher, so your saves, achievements and cloud sync keep working. <b>Sign in</b> to a launcher to also load every game you own there, installed or not.</p>
-              <div className="sources">
-                {SOURCE_ORDER.filter((x) => x !== 'manual').map((id) => {
-                  const r = library.reports.find((x) => x.source === id);
-                  return (
-                    <div key={id} className="source-row">
-                      <SourceBadge source={id} />
-                      <span className="src-name">{sourceInfo(id).name}
-                        <span className="hint">{s.enabledSources[id] === false ? 'Off' : r ? (r.error ? `Error: ${r.error}` : `${r.found} installed${r.owned !== undefined ? `, ${r.owned} owned` : ''}${r.ownedError ? ` (owned list: ${r.ownedError})` : ''}`) : 'Not scanned yet'}</span>
-                      </span>
-                      {(id === 'steam' || id === 'epic' || id === 'quiver' || id === 'recomp') && (
-                        <input className="path-input" placeholder={id === 'steam' ? 'Custom Steam folder (optional)' : id === 'epic' ? 'Custom Epic manifests folder (optional)' : id === 'recomp' ? 'Custom RecompLauncher data folder (optional)' : 'Custom Quiver data folder (optional)'} value={s.customPaths[id] ?? ''} onChange={(e) => set({ customPaths: { ...s.customPaths, [id]: e.target.value } })} />
-                      )}
-                      <AccountButton id={id as AccountId} acc={acc} />
-                      <button type="button" role="switch" aria-checked={s.enabledSources[id] !== false} className={`switch ${s.enabledSources[id] !== false ? 'on' : ''}`}
-                        onClick={() => set({ enabledSources: { ...s.enabledSources, [id]: s.enabledSources[id] === false } as Record<SourceId, boolean> })}><i /></button>
-                    </div>
-                  );
-                })}
-              </div>
+              <p className="hint">Lumen reads what each launcher has installed and starts games through that launcher, so your saves, achievements and cloud sync keep working. <b>Sign in</b> once here and that account is the one the launcher uses in Lumen from then on: every game you own comes in, installed or not, and nothing needs setting up a second time.</p>
+              <LaunchersList acc={acc} />
               <h4>Recomps on your drives</h4>
               <Toggle
                 label="Find recomps anywhere on my drives"
@@ -256,13 +239,18 @@ export function SettingsPanel({ onClose, tv = false, start }: { onClose(): void;
 
               <h4>Games you own but haven't installed</h4>
               <Toggle label="Show games that aren't installed" hint="They appear dimmed with an Install button that opens the right launcher" checked={s.showUninstalled} onChange={(v) => set({ showUninstalled: v })} />
+              {acc.list?.find((a) => a.id === 'steam')?.signedIn ? (
+                <p className="hint"><b>Steam: whole library</b> comes from your signed-in Steam account, along with your achievement progress. No API key needed.</p>
+              ) : (
               <div className="owned-box">
                 <Toggle label="Steam: whole library" hint="Needs your Steam Web API key and SteamID. Get a key at steamcommunity.com/dev/apikey (any domain name works, e.g. localhost). Your SteamID64 is the number in your profile URL, or use your custom profile name. If nothing shows up, set Steam → Profile → Privacy → Game details to Public." checked={s.ownedSources.steam} onChange={(v) => set({ ownedSources: { ...s.ownedSources, steam: v } })} />
                 <div className="two">
                   <input type="password" placeholder="Steam Web API key" value={s.steamApiKey} onChange={(e) => set({ steamApiKey: e.target.value.trim() })} />
                   <input placeholder="SteamID64 or profile name" value={s.steamId} onChange={(e) => set({ steamId: e.target.value.trim() })} />
                 </div>
+                <p className="hint">Or simply sign in to Steam above, which needs neither.</p>
               </div>
+              )}
               <Toggle label="Epic Games: whole library" hint="Read from the Epic launcher's own library cache on this PC. Open the Epic launcher's Library once so the cache is up to date." checked={s.ownedSources.epic} onChange={(v) => set({ ownedSources: { ...s.ownedSources, epic: v } })} />
               <Toggle label="GOG Galaxy: whole library, plus connected platforms" hint="Read from GOG Galaxy's database on this PC. If you connect Ubisoft, EA, Xbox or Battle.net inside GOG Galaxy (Settings → Integrations), their owned games show up here too." checked={s.ownedSources.galaxy} onChange={(v) => set({ ownedSources: { ...s.ownedSources, galaxy: v } })} />
               <Toggle label="Amazon Games: whole library" hint="Read from the Amazon Games app's database on this PC." checked={s.ownedSources.amazon} onChange={(v) => set({ ownedSources: { ...s.ownedSources, amazon: v } })} />
@@ -272,7 +260,6 @@ export function SettingsPanel({ onClose, tv = false, start }: { onClose(): void;
             </>
           )}
 
-          {tab === 'accounts' && <AccountsTab acc={acc} />}
           {tab === 'sound' && <SoundTab />}
           {tab === 'controls' && <ControlsTab />}
 
@@ -627,9 +614,9 @@ const ACCOUNT_NOTE: Partial<Record<AccountId, string>> = {
   ubisoft: 'Experimental'
 };
 
-/** Sign-in state shared by the Launchers and Accounts tabs. */
+/** Sign-in state for the Launchers & accounts tab. */
 function useAccounts() {
-  const { notify, scan, scanning, library } = useLumen();
+  const { notify, scan, scanning, library, settings, saveSettings } = useLumen();
   const [list, setList] = useState<AccountInfo[] | null>(null);
   const [busy, setBusy] = useState<AccountId | null>(null);
   useEffect(() => { api.accounts().then(setList); }, [scanning, library.lastScan]);
@@ -638,6 +625,9 @@ function useAccounts() {
     const r = await api.signIn(id);
     setBusy(null);
     setList(r.accounts);
+    // Signing in makes this account the launcher's default: a launcher that was switched off
+    // comes back on (main does the same before it scans, this keeps the switch on screen in step).
+    if (r.ok && settings.enabledSources[id as SourceId] === false) saveSettings({ enabledSources: { ...settings.enabledSources, [id]: true } as Record<SourceId, boolean> });
     notify(r.ok ? `Signed in to ${sourceInfo(id).name}. Loading your games…` : r.error === 'Sign-in window closed' ? 'Sign-in cancelled' : `Sign-in failed: ${r.error}`);
   };
   const signOut = async (id: AccountId) => setList(await api.signOut(id));
@@ -651,32 +641,51 @@ function AccountButton({ id, acc }: { id: AccountId; acc: Accounts }) {
   if (!a.signedIn) return <button className="btn primary small" disabled={!!acc.busy} onClick={() => acc.signIn(id)}>{acc.busy === id ? 'Waiting for sign-in…' : 'Sign in'}</button>;
   return (
     <span className="acct-state">
-      {a.error ? <button className="btn small primary" title={a.error} onClick={() => acc.signIn(id)}>Sign in again</button> : <span className="ok" title={a.games !== undefined ? `${a.games} games` : ''}>✓ {a.name || 'Signed in'}</span>}
+      {/* The row already says who is signed in, so only the fix-it button sits here. */}
+      {a.error && <button className="btn small primary" title={a.error} onClick={() => acc.signIn(id)}>Sign in again</button>}
       <button className="btn small" onClick={() => acc.signOut(id)}>Sign out</button>
     </span>
   );
 }
 
-function AccountsTab({ acc }: { acc: Accounts }) {
+/**
+ * One row per launcher: what is installed, the account signed in to it, and its on/off switch.
+ * Accounts used to be a tab of their own, which meant setting a launcher up in two places.
+ */
+function LaunchersList({ acc }: { acc: Accounts }) {
+  const { settings: s, saveSettings, library } = useLumen();
+  const accountIds = new Set<string>(ACCOUNT_ORDER);
+  const ids = [...ACCOUNT_ORDER, ...SOURCE_ORDER.filter((x) => x !== 'manual' && !accountIds.has(x))];
   return (
     <>
-      <p className="hint">Sign in to load every game you own, installed or not. You sign in on the store's own login page in a separate window, so Lumen never sees your password. Lumen keeps only a sign-in token, encrypted for your Windows account.</p>
-      <div className="accounts">
-        {ACCOUNT_ORDER.map((id) => acc.list?.find((x) => x.id === id)).filter((a): a is AccountInfo => !!a).map((a) => (
-          <div key={a.id} className="account">
-            <SourceBadge source={a.id} />
-            <span className="src-name">{sourceInfo(a.id).name}
-              <span className="hint">{a.signedIn ? <>{a.error ? <span className="error">{a.error}</span> : <span className="ok">Signed in{a.name ? ` as ${a.name}` : ''}</span>}{a.games !== undefined && ` · ${a.games} games`}</> : ACCOUNT_NOTE[a.id] ?? 'Not signed in'}</span>
-            </span>
-            <AccountButton id={a.id} acc={acc} />
-          </div>
-        ))}
+      <div className="sources">
+        {ids.map((id) => {
+          const r = library.reports.find((x) => x.source === id);
+          const a = acc.list?.find((x) => x.id === id);
+          const off = s.enabledSources[id as SourceId] === false;
+          const installed = r ? (r.error ? `Error: ${r.error}` : `${r.found} installed`) : 'Not scanned yet';
+          const account = a?.signedIn
+            ? (a.error ? <span className="error">{a.error}</span> : <span className="ok">Signed in{a.name ? ` as ${a.name}` : ''}{a.games !== undefined ? ` · ${a.games} owned` : ''}</span>)
+            : a ? (ACCOUNT_NOTE[a.id] ? `Not signed in · ${ACCOUNT_NOTE[a.id]}` : 'Not signed in') : null;
+          return (
+            <div key={id} className="source-row">
+              <SourceBadge source={id} />
+              <span className="src-name">{sourceInfo(id).name}
+                <span className="hint">{off ? 'Off' : <>{installed}{r?.owned !== undefined && !a?.signedIn ? `, ${r.owned} owned` : ''}{r?.ownedError ? ` (owned list: ${r.ownedError})` : ''}</>}</span>
+                {account && !off && <span className="hint">{account}</span>}
+              </span>
+              {(id === 'steam' || id === 'epic' || id === 'quiver' || id === 'recomp') && (
+                <input className="path-input" placeholder={id === 'steam' ? 'Custom Steam folder (optional)' : id === 'epic' ? 'Custom Epic manifests folder (optional)' : id === 'recomp' ? 'Custom RecompLauncher data folder (optional)' : 'Custom Quiver data folder (optional)'} value={s.customPaths[id] ?? ''} onChange={(e) => saveSettings({ customPaths: { ...s.customPaths, [id]: e.target.value } })} />
+              )}
+              {a && <AccountButton id={a.id} acc={acc} />}
+              <button type="button" role="switch" aria-checked={!off} className={`switch ${!off ? 'on' : ''}`}
+                onClick={() => saveSettings({ enabledSources: { ...s.enabledSources, [id]: off } as Record<SourceId, boolean> })}><i /></button>
+            </div>
+          );
+        })}
       </div>
-      <button className="btn" onClick={acc.scan} disabled={acc.scanning}><Icon name="refresh" size={16} className={acc.scanning ? 'spin' : ''} /> {acc.scanning ? 'Loading…' : 'Reload my games'}</button>
-      <h4>Good to know</h4>
-      <p className="hint"><b>Steam, Epic Games and GOG</b> use the same sign-in other launchers like Heroic and Playnite use.</p>
-      <p className="hint"><b>Xbox, EA, Ubisoft, Battle.net and Amazon</b> have no official way for other apps to read your games, so Lumen uses each one's own website sign-in. These are experimental: if one fails you'll see the reason here, and installed games still show up either way. Connecting those launchers inside GOG Galaxy also works as a backup.</p>
-      <p className="hint">A Steam Web API key (Settings → Launchers) still works as an alternative to signing in to Steam.</p>
+      <p className="hint">You sign in on the store's own login page in a separate window, so Lumen never sees your password. Lumen keeps only a sign-in token, encrypted for your Windows account. Switching a launcher off leaves out its account's games too; signing in to it switches it back on.</p>
+      <p className="hint"><b>Steam, Epic Games and GOG</b> use the same sign-in other launchers like Heroic and Playnite use. <b>Xbox, EA, Ubisoft, Battle.net and Amazon</b> have no official way for other apps to read your games, so Lumen uses each one's own website sign-in. These are experimental: if one fails you'll see the reason here, and installed games still show up either way.</p>
     </>
   );
 }

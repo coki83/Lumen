@@ -198,6 +198,7 @@ export const mk: Record<string, string> = {
   'Sound & music': 'Звук и музика',
   'Controls': 'Контроли',
   'Accounts': 'Сметки',
+  'Launchers & accounts': 'Лансери и сметки',
   'Artwork': 'Слики',
   'General': 'Општо',
   'Menus & weather': 'Менија и време',

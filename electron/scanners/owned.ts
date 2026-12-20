@@ -177,13 +177,16 @@ function stripUndef<T extends object>(o: T): T {
 
 export interface OwnedReport { source: SourceId; owned: number; error?: string }
 
-export async function scanOwned(settings: Settings, installed: ScannedGame[]): Promise<{ games: ScannedGame[]; reports: OwnedReport[] }> {
+export async function scanOwned(settings: Settings, installed: ScannedGame[], signedIn: Set<string> = new Set()): Promise<{ games: ScannedGame[]; reports: OwnedReport[] }> {
   const jobs: [SourceId, () => Promise<ScannedGame[]>][] = [];
   const o = settings.ownedSources;
-  if (o.steam && settings.steamApiKey && settings.steamId) jobs.push(['steam', () => steamOwned(settings.steamApiKey, settings.steamId)]);
-  if (o.epic) jobs.push(['epic', epicOwned]);
-  if (o.galaxy) jobs.push(['gog', galaxyOwned]);
-  if (o.amazon) jobs.push(['amazon', amazonOwned]);
+  const on = (id: SourceId) => settings.enabledSources[id] !== false;
+  // A signed-in Steam account already brings the whole library, so the API key route is only
+  // asked when nobody is signed in to Steam.
+  if (o.steam && on('steam') && !signedIn.has('steam') && settings.steamApiKey && settings.steamId) jobs.push(['steam', () => steamOwned(settings.steamApiKey, settings.steamId)]);
+  if (o.epic && on('epic')) jobs.push(['epic', epicOwned]);
+  if (o.galaxy && on('gog')) jobs.push(['gog', galaxyOwned]);
+  if (o.amazon && on('amazon')) jobs.push(['amazon', amazonOwned]);
   const results = await Promise.all(
     jobs.map(async ([source, fn]) => {
       try {

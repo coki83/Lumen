@@ -198,6 +198,7 @@ export const hr: Record<string, string> = {
   'Sound & music': 'Zvuk i glazba',
   'Controls': 'Kontrole',
   'Accounts': 'Računi',
+  'Launchers & accounts': 'Pokretači i računi',
   'Artwork': 'Slike',
   'General': 'Općenito',
   'Menus & weather': 'Izbornici i vrijeme',
