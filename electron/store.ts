@@ -23,7 +23,7 @@ interface DiskLibrary {
   sizes?: Record<string, { bytes: number; at: number; dir: string }>;
   lastScan?: number;
   reports: ScanReport[];
-  /** Games added by hand whose program is no longer on this PC: kept, but out of sight until it is back. */
+  /** Games added by hand whose program is no longer on this PC: shown as not installed until it is back or removed. */
   manualGone?: string[];
 }
 
@@ -156,8 +156,8 @@ function compose(l: DiskLibrary): Game[] {
   }
   const gone = new Set(l.manualGone ?? []);
   for (const g of Object.values(l.manual)) {
-    const here = !gone.has(g.id);
-    games.push({ ...g, size: sizeOf(g), controller: pad[g.id], modes: modes[g.id], genres: genres[g.id], overrides: l.overrides[g.id] ?? {}, installed: here, owned: here });
+    // Still yours, just not on this PC any more: it shows as not installed, where it can be removed.
+    games.push({ ...g, size: sizeOf(g), controller: pad[g.id], modes: modes[g.id], genres: genres[g.id], overrides: l.overrides[g.id] ?? {}, installed: !gone.has(g.id), owned: true });
   }
   return games;
 }
@@ -336,8 +336,9 @@ export async function addManual(game: ScannedGame): Promise<Game> {
 
 /**
  * Games added by hand have no launcher to say they were uninstalled, so their program is looked
- * for: one that has gone (uninstalled, or its drive unplugged) takes the game out of sight, and it
- * comes back by itself if the program does. Returns true when anything changed.
+ * for: one that has gone (uninstalled, or its drive unplugged) counts as not installed, which takes
+ * it off Home and out of the library unless not-installed games are shown, and it is offered under
+ * Add a game → Remove games that are gone. It counts as installed again if the program comes back. Returns true when anything changed.
  */
 export async function checkManual(isThere: (g: ScannedGame) => Promise<boolean | undefined>): Promise<boolean> {
   const l = await loadLib();

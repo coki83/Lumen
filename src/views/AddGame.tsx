@@ -9,14 +9,14 @@ import { Icon } from '../components/Icon';
 import { SourceBadge } from '../components/Cover';
 import { api, isDesktop } from '../lib/api';
 import { t } from '../lib/i18n';
-import { artOf, genreName, genresOf, sortGames, titleOf } from '../lib/library';
+import { artOf, genreName, genresOf, goneManual, sortGames, titleOf } from '../lib/library';
 import { sourceInfo } from '../lib/sources';
 import { useLumen } from '../lib/store';
 
-export type AddStep = 'choose' | 'install' | 'exe';
+export type AddStep = 'choose' | 'install' | 'exe' | 'gone';
 
 export function AddGame({ onClose, start = 'choose', onStore }: { onClose(): void; start?: AddStep; onStore?(id: string): void }) {
-  const { library, scan, scanning, launch, settings } = useLumen();
+  const { library, scan, scanning, launch, settings, forget } = useLumen();
   const [step, setStep] = useState<AddStep>(start);
   const [q, setQ] = useState('');
   // Games you own in a launcher account that are not on this PC: what a "fresh install" can be.
@@ -28,6 +28,36 @@ export function AddGame({ onClose, start = 'choose', onStore }: { onClose(): voi
     const s = q.trim().toLowerCase();
     return (s ? installable.filter((g) => titleOf(g).toLowerCase().includes(s)) : installable).slice(0, 80);
   }, [installable, q]);
+
+  // Games you added by hand whose program has gone from this PC: yours to take out of the library.
+  const gone = sortGames(goneManual(library.games), 'title');
+
+  if (step === 'gone') {
+    return (
+      <Modal title={t('Remove games that are gone')} onClose={onClose} wide footer={<>
+        {start !== 'gone' && <button className="btn ghost" onClick={() => setStep('choose')}><Icon name="chevronLeft" size={14} /> {t('Back')}</button>}
+        <div className="spacer" />
+        {gone.length > 1 && <button className="btn danger" onClick={() => { gone.forEach((g) => forget(g)); }}><Icon name="trash" size={14} /> {t('Remove all {n}', { n: gone.length })}</button>}
+        <button className="btn" onClick={onClose}>{t('Close')}</button>
+      </>}>
+        <p className="hint">{t('You added these yourself, and their program is no longer on this PC. Removing one only takes it out of Lumen; nothing on your PC is touched.')}</p>
+        {!gone.length ? (
+          <div className="empty small"><p>{t('Every game you added yourself is still on this PC.')}</p></div>
+        ) : (
+          <div className="install-list">
+            {gone.map((g) => (
+              <button key={g.id} className="install-row" onClick={() => forget(g)}>
+                <span className="thumb">{artOf(g).icon || artOf(g).cover ? <img src={artOf(g).icon || artOf(g).cover} alt="" /> : <Icon name="gamepad" size={18} />}</span>
+                <span className="t">{titleOf(g)}<small className="muted">{' · '}{g.launch.target}</small></span>
+                <span />
+                <span className="btn small danger"><Icon name="trash" size={14} /> {t('Remove')}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </Modal>
+    );
+  }
 
   if (step === 'exe') return <AddProgram onClose={onClose} onBack={start === 'exe' ? undefined : () => setStep('choose')} />;
 
@@ -71,6 +101,12 @@ export function AddGame({ onClose, start = 'choose', onStore }: { onClose(): voi
           <Icon name="folder" size={26} />
           <span><b>{t('Add a game that is already on this PC')}</b><small>{t('Put any program in your library first, so you can play it from here: itch.io and DRM-free games, emulators, mods.')}</small></span>
         </button>
+        {gone.length > 0 && (
+          <button className="add-choice" onClick={() => setStep('gone')}>
+            <Icon name="trash" size={26} />
+            <span><b>{t('Remove games that are gone')}</b><small>{t('{n} games you added yourself are no longer on this PC. Take them out of the library.', { n: gone.length })}</small></span>
+          </button>
+        )}
         <button className="add-choice" disabled={scanning} onClick={() => { scan(); onClose(); }}>
           <Icon name="refresh" size={26} className={scanning ? 'spin' : ''} />
           <span><b>{scanning ? t('Scanning…') : t('Find games installed in a launcher')}</b><small>{t('Installed something in Steam, Epic, GOG or another launcher? Scan and it appears, sorted into its genre tab.')}</small></span>
