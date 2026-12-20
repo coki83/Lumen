@@ -26,6 +26,6 @@ You will see that blue box the first time. It appears because this build is not 
 
 ### New in {{version}}
 
-- **Trailers play when you use a controller.** Trailers, behind the selected game and in the Library trailers screensaver, used to wait until Lumen's window had the keyboard focus. Driven by a controller on a TV, the window often never has it, so the trailers never started. Now they play whenever Lumen is on screen, and they still stop while a game is running.
-- **Settings → Appearance** now shows what happened to the last trailer under **Play game trailers**: playing, none on Steam, or the error.
-- Games you added yourself find their Steam page, and their trailer, by the folder they are in. Trailers start as soon as a game is selected, and **Library trailers** is a screensaver choice.
+- **Trailers that failed with "Failed to fetch" now play.** The trailer stream from Steam now comes in through Lumen's own background process, the same way the game details already reach you, instead of being fetched by the window. It still streams online; nothing is saved to your PC.
+- Settings → Appearance shows what happened to the last trailer under **Play game trailers**, so a missing one can be explained.
+- Trailers play when you use a controller on the TV, start as soon as a game is selected, and **Library trailers** is a screensaver choice.

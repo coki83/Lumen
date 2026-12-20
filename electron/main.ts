@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import type { AccountId, GameOverrides, LibraryState, PadSupport, PlayModes, PowerAction, PulseKind, Settings, SourceId } from '../shared/types';
 import { gameInfo } from './info';
-import { trailerFor } from './trailers';
+import { trailerFor, trailerRequest } from './trailers';
 import { accountGames, accountsInfo, signedInIds, signIn, signOut } from './accounts';
 import { deals } from './deals';
 import { pulse } from './pulse';
@@ -40,7 +40,9 @@ import * as store from './store';
 const MEDIA_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.ico', '.avif', '.mp3', '.ogg', '.wav', '.flac', '.m4a', '.opus', '.mp4', '.webm', '.mkv', '.mov']);
 
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'lumen-img', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }
+  { scheme: 'lumen-img', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
+  // Steam's trailer streams, fetched by the main process for the page (see electron/trailers.ts).
+  { scheme: 'lumen-trailer', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }
 ]);
 
 /**
@@ -885,6 +887,7 @@ app.whenReady().then(async () => {
     // Pass Range headers through so videos and music can seek and loop.
     return net.fetch(pathToFileURL(p).toString(), { headers: req.headers });
   });
+  protocol.handle('lumen-trailer', (req) => trailerRequest(req.url));
   registerIpc();
   registerLink();
   // Heard words and the listener's own state both go straight to the window.
