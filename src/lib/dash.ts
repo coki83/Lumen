@@ -117,6 +117,7 @@ export function playDash(video: HTMLVideoElement, url: string, opts: { height?: 
     const sb = ms.addSourceBuffer(track.mime);
     await appended(sb, await get(track.init));
     // Most trailers open on a publisher card; start a few seconds in when the trailer is long enough.
+    // The first segment plays as soon as it lands; the rest follow while it plays.
     const skip = track.count * track.segSeconds > 40 ? Math.floor((opts.skipSeconds ?? 0) / track.segSeconds) : 0;
     const last = Math.min(track.count, skip + Math.ceil((opts.maxSeconds ?? 90) / track.segSeconds));
     if (skip) sb.timestampOffset = -skip * track.segSeconds;

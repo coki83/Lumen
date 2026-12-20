@@ -1,5 +1,5 @@
-// The selected game's trailer, playing silently behind it. It waits until the selection rests on
-// a game for a moment, so scrolling through a row fetches nothing, then fades in over the still
+// The selected game's trailer, playing silently behind it. It starts as soon as a game is
+// selected (a 150 ms pause only skips games the stick flies past), and fades in over the still
 // artwork once the first frames are ready. If anything fails the artwork simply stays.
 import { useEffect, useRef, useState } from 'react';
 import type { Trailer as TrailerInfo } from '../../shared/types';
@@ -33,7 +33,7 @@ export function useTrailersOn(): boolean {
   return settings.trailers !== false && !settings.reduceMotion && canPlayDash() && !!api.gameTrailer;
 }
 
-export function Trailer({ gameId, delay = 1200, height = 720, className = '' }: { gameId?: string; delay?: number; height?: number; className?: string }) {
+export function Trailer({ gameId, delay = 150, height = 720, className = '' }: { gameId?: string; delay?: number; height?: number; className?: string }) {
   const on = useTrailersOn();
   const [info, setInfo] = useState<TrailerInfo | null>(null);
   const [shown, setShown] = useState(false);
@@ -44,7 +44,7 @@ export function Trailer({ gameId, delay = 1200, height = 720, className = '' }: 
   const mayPlayRef = useRef(mayPlay);
   mayPlayRef.current = mayPlay;
 
-  // Find the trailer once the selection has settled.
+  // Find the trailer for the game just selected.
   useEffect(() => {
     setInfo(null);
     setShown(false);
@@ -57,7 +57,7 @@ export function Trailer({ gameId, delay = 1200, height = 720, className = '' }: 
         known.set(gameId, tr);
       }
       if (live) setInfo(tr);
-    }, known.has(gameId) ? Math.min(delay, 500) : delay);
+    }, delay);
     return () => { live = false; clearTimeout(t); };
   }, [gameId, on, delay]);
 

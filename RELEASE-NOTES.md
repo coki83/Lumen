@@ -27,7 +27,7 @@ You will see that blue box the first time. It appears because this build is not 
 ### New in {{version}}
 
 - **Library trailers screensaver.** Choose **Library trailers** under **Settings → Big Screen → Screensaver → View** and, after a few quiet minutes, the screen plays the trailers of games in your library one after another, silently, with the game's name in the corner. Installed games come first. If none of your games has a trailer (or you are offline), it shows a space scene instead.
-- Trailers also play behind the selected game: in Big Screen, on a game's page, and behind Home when the background is the game's artwork. **Settings → Appearance → Play game trailers** turns that off.
+- **Trailers start as soon as a game is selected**, instead of after a pause. They play behind the selected game in Big Screen, on a game's page, and behind Home when the background is the game's artwork. **Settings → Appearance → Play game trailers** turns that off.
 - **Accounts and launchers are one place.** Settings → Launchers & accounts shows each launcher once, with what it has installed, the account signed in to it and its on/off switch on the same row.
 - **The account you sign in to is the launcher's default.** Sign in once and that launcher brings in every game you own; there is nothing to set up a second time. Signing in to a launcher you had switched off turns it back on, and switching a launcher off now hides its account's games too.
 - **Signed in to Steam, no API key needed.** Your achievement progress comes from the signed-in Steam account; the Web API key and SteamID fields are only shown when you are not signed in.
