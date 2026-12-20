@@ -26,6 +26,5 @@ You will see that blue box the first time. It appears because this build is not 
 
 ### New in {{version}}
 
-- **Trailers play behind the selected game.** Rest on a game for a moment and its Steam trailer fades in, silently, behind it: in Big Screen, on a game's page in the desktop view, and behind Home when the background is set to the game's artwork. Moving on brings the next game's trailer.
-- It plays the first minute and a half on a loop, fetches only a little ahead of what is on screen, and pauses while a game, another window or the screensaver is in front.
-- Turn it off in **Settings → Appearance → Play game trailers** (or **Settings → Big Screen**). Reduce motion turns it off too. Games with no Steam store page keep their still artwork.
+- **Library trailers screensaver.** Choose **Library trailers** under **Settings → Big Screen → Screensaver → View** and, after a few quiet minutes, the screen plays the trailers of games in your library one after another, silently, with the game's name in the corner. Installed games come first. If none of your games has a trailer (or you are offline), it shows a space scene instead.
+- Trailers also play behind the selected game (new in 0.5.0): in Big Screen, on a game's page, and behind Home when the background is the game's artwork. **Settings → Appearance → Play game trailers** turns that off.

@@ -69,11 +69,11 @@ export function canPlayDash(): boolean {
 }
 
 /**
- * Plays the stream at `url` in `video`, muted and looping over its first `maxSeconds`.
+ * Plays the stream at `url` in `video`, muted, over its first `maxSeconds` (looping unless `loop` is false).
  * Segments are only fetched while the playhead is within reach of them, so a paused video
  * (a game in front, the screensaver up) downloads nothing. Returns a stop function.
  */
-export function playDash(video: HTMLVideoElement, url: string, opts: { height?: number; maxSeconds?: number; skipSeconds?: number; mayPlay?(): boolean; onError?(e: unknown): void } = {}): () => void {
+export function playDash(video: HTMLVideoElement, url: string, opts: { height?: number; maxSeconds?: number; skipSeconds?: number; loop?: boolean; mayPlay?(): boolean; onError?(e: unknown): void } = {}): () => void {
   const stop = new AbortController();
   const ms = new MediaSource();
   const objUrl = URL.createObjectURL(ms);
@@ -128,7 +128,7 @@ export function playDash(video: HTMLVideoElement, url: string, opts: { height?: 
       if (i === skip && (opts.mayPlay?.() ?? true)) video.play().catch(() => undefined);
     }
     if (!stop.signal.aborted && ms.readyState === 'open') ms.endOfStream();
-    video.loop = true;
+    video.loop = opts.loop !== false;
   })().catch((e) => {
     if (!stop.signal.aborted) opts.onError?.(e);
   });

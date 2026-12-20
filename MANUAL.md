@@ -264,6 +264,7 @@ When the selection rests on a game for a moment, its Steam trailer fades in behi
 - Steam serves trailers as DASH streams only, so Lumen plays them itself (`src/lib/dash.ts`): it picks the 720p track (480p behind the blurred Home backdrop), skips the first few seconds of publisher cards, and loops the first 90 seconds.
 - Segments are fetched only a little ahead of the playhead, so scrolling past games or leaving a trailer paused costs nothing. It pauses while a game, another window or the screensaver is in front.
 - **Settings → Appearance → Play game trailers** turns it off (also under Settings → Big Screen). Reduce motion turns it off as well.
+- **Library trailers screensaver:** Settings → Big Screen → Screensaver → View → **Library trailers** plays your games' trailers one after another (installed games first, up to 45 seconds each, silent, the game's name low on the left). Games without a trailer are skipped; if none has one, a space scene shows instead. Shuffle keeps to the space scenes.
 
 ## Voice control
 

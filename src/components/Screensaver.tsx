@@ -8,6 +8,7 @@ import { usePulse } from '../lib/pulse';
 import { t } from '../lib/i18n';
 import { Icon } from './Icon';
 import type { PulseItem } from '../../shared/types';
+import { SaverTrailers } from './SaverTrailers';
 
 export type SaverId = 'warp' | 'nebula' | 'planet' | 'comets' | 'galaxy' | 'rings' | 'orbit';
 
@@ -315,10 +316,14 @@ const SCENES: Record<SaverId, () => Scene> = {
 /** One panel of the slow carousel the screensaver shows. */
 interface Slide { id: string; kind: 'clock' | 'weather' | 'news' | 'list'; title?: string; label?: string; icon?: string; lines?: string[]; items?: PulseItem[] }
 
-export function Screensaver({ scene, clock, info, weatherOn, onWake }: { scene: SaverId | 'shuffle'; clock: boolean; info?: boolean; weatherOn?: boolean; onWake(): void }) {
+export function Screensaver({ scene, clock, info, weatherOn, onWake }: { scene: SaverId | 'shuffle' | 'trailers'; clock: boolean; info?: boolean; weatherOn?: boolean; onWake(): void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [now, setNow] = useState(() => new Date());
-  const [which, setWhich] = useState<SaverId>(() => (scene === 'shuffle' ? SAVERS[Math.floor(Math.random() * SAVERS.length)].id : scene));
+  const isScene = (s: string): s is SaverId => SAVERS.some((x) => x.id === s);
+  const [which, setWhich] = useState<SaverId>(() => (isScene(scene) ? scene : SAVERS[Math.floor(Math.random() * SAVERS.length)].id));
+  // Library trailers until it turns out none can play; then the space scene underneath takes over.
+  const [noTrailers, setNoTrailers] = useState(false);
+  const trailers = scene === 'trailers' && !noTrailers;
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(new Date()), 10000);
@@ -327,7 +332,8 @@ export function Screensaver({ scene, clock, info, weatherOn, onWake }: { scene: 
 
   // Shuffle moves to another view now and then, so a long night is not one picture.
   useEffect(() => {
-    if (scene !== 'shuffle') return setWhich(scene as SaverId);
+    if (isScene(scene)) return setWhich(scene);
+    if (scene !== 'shuffle') return;
     const t = window.setInterval(() => {
       setWhich((cur) => {
         const rest = SAVERS.filter((s) => s.id !== cur);
@@ -382,7 +388,7 @@ export function Screensaver({ scene, clock, info, weatherOn, onWake }: { scene: 
 
   useEffect(() => {
     const cv = ref.current;
-    if (!cv) return;
+    if (!cv || trailers) return;
     const c = cv.getContext('2d');
     if (!c) return;
     const draw = SCENES[which]();
@@ -408,11 +414,12 @@ export function Screensaver({ scene, clock, info, weatherOn, onWake }: { scene: 
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', size);
     };
-  }, [which]);
+  }, [which, trailers]);
 
   return (
     <div className="saver" onMouseDown={onWake} onKeyDown={onWake} role="presentation">
       <canvas ref={ref} />
+      {scene === 'trailers' && !noTrailers && <SaverTrailers onNone={() => setNoTrailers(true)} />}
       {slide && (
         <div
           key={slide.id}
