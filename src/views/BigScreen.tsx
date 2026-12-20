@@ -200,12 +200,15 @@ export function BigScreen({ onExit }: { onExit(): void }) {
   );
   const homeRows: Row[] = useMemo(() => {
     const out: Row[] = [];
+    // Continue playing, Most played and Recently added are for starting a game, so they only ever
+    // hold games on this PC, even with "Not installed: Shown": a removed game left them otherwise.
+    const onPc = visible.filter((g) => g.installed);
     for (const id of settings.bigScreenRows) {
-      if (id === 'recent') out.push({ id, name: t('Continue playing'), games: recentGames(visible, 20) });
-      if (id === 'mostPlayed') out.push({ id, name: t('Most played'), games: mostPlayed(visible, 20) });
+      if (id === 'recent') out.push({ id, name: t('Continue playing'), games: recentGames(onPc, 20) });
+      if (id === 'mostPlayed') out.push({ id, name: t('Most played'), games: mostPlayed(onPc, 20) });
       if (id === 'favorites') out.push({ id, name: t('Favorites'), games: sortGames(visible.filter((g) => g.overrides.favorite), 'title') });
       if (id === 'all') out.push({ id, name: t('All games'), games: sortGames(visible, 'playtime') });
-      if (id === 'added') out.push({ id, name: t('Recently added'), games: sortGames(visible, 'added').slice(0, 20) });
+      if (id === 'added') out.push({ id, name: t('Recently added'), games: sortGames(onPc, 'added').slice(0, 20) });
       if (id === 'genres') for (const g of genreTabs(visible, settings)) out.push({ id: `g:${g.id}`, name: g.name, games: sortGames(g.games, 'playtime') });
       if (id === 'collections') for (const c of library.categories) out.push({ id: `c:${c}`, name: c, games: sortGames(visible.filter((g) => g.overrides.categories?.includes(c)), 'title') });
       if (id === 'sources') for (const s of SOURCE_ORDER) out.push({ id: `s:${s}`, name: sourceInfo(s).name, games: sortGames(visible.filter((g) => g.source === s), 'title') });

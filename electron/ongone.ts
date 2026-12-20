@@ -21,7 +21,9 @@ const FOLDER_TELLS: ReadonlySet<string> = new Set(['steam', 'epic', 'gog', 'ea',
  * is gone), true when it is clearly there, undefined when Lumen cannot tell and should leave the
  * launcher's word as it is.
  */
-export async function stillInstalled(g: Pick<ScannedGame, 'source' | 'sourceGameId' | 'installDir'>): Promise<boolean | undefined> {
+export async function stillInstalled(g: Pick<ScannedGame, 'source' | 'sourceGameId' | 'installDir'> & { launch?: ScannedGame['launch'] }): Promise<boolean | undefined> {
+  // A game added by hand is its program: gone when that file is gone.
+  if (g.source === 'manual') return g.launch?.kind === 'exe' && g.launch.target ? exists(g.launch.target) : undefined;
   if (!FOLDER_TELLS.has(g.source) || !g.installDir) return undefined;
   const dir = g.installDir.replace(/[\\/]+$/, '');
   // A drive root or a bare drive letter is not a game folder; do not judge by it.

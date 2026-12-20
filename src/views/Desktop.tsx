@@ -70,7 +70,7 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
     if (cmd === 'favorites') nav({ kind: 'favorites' });
   });
 
-  const visible = useMemo(() => library.games.filter((g) => !g.overrides.hidden && (g.installed || (g.owned && settings.showUninstalled) || g.source === 'manual')), [library.games, settings.showUninstalled]);
+  const visible = useMemo(() => library.games.filter((g) => !g.overrides.hidden && (g.installed || (g.owned && settings.showUninstalled))), [library.games, settings.showUninstalled]);
   const notInstalledCount = useMemo(() => library.games.filter((g) => !g.overrides.hidden && !g.installed && g.owned).length, [library.games]);
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -304,9 +304,9 @@ export function Desktop({ onBigScreen }: { onBigScreen(): void }) {
    * pick was the slowest thing in the view.
    */
   const shelves = useMemo(() => ({
-    recent: recentGames(visible, 14).filter((g) => matches(g, q)),
+    recent: recentGames(visible.filter((g) => g.installed), 14).filter((g) => matches(g, q)),
     favs: sortGames(visible.filter((g) => g.overrides.favorite && matches(g, q)), 'playtime'),
-    most: mostPlayed(visible, 14).filter((g) => matches(g, q)),
+    most: mostPlayed(visible.filter((g) => g.installed), 14).filter((g) => matches(g, q)),
     fresh: newGames(visible, 30, 14).filter((g) => matches(g, q)).slice(0, 14),
     cats: library.categories.map((c) => ({ name: c, games: sortGames(visible.filter((g) => g.overrides.categories?.includes(c) && matches(g, q)), 'title') })),
     genres: genreTabs(visible, settings).map((x) => ({ ...x, games: sortGames(x.games.filter((g) => matches(g, q)), 'playtime').slice(0, 20) })),

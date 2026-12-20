@@ -23,6 +23,8 @@ interface DiskLibrary {
   sizes?: Record<string, { bytes: number; at: number; dir: string }>;
   lastScan?: number;
   reports: ScanReport[];
+  /** Games added by hand whose program is no longer on this PC: kept, but out of sight until it is back. */
+  manualGone?: string[];
 }
 
 const dataDir = () => app.getPath('userData');
@@ -152,8 +154,10 @@ function compose(l: DiskLibrary): Game[] {
   for (const g of Object.values(l.scanned)) {
     games.push({ ...g, size: sizeOf(g), controller: pad[g.id], modes: modes[g.id], genres: genres[g.id], overrides: l.overrides[g.id] ?? {}, installed: installed.has(g.id), owned: owned.has(g.id) });
   }
+  const gone = new Set(l.manualGone ?? []);
   for (const g of Object.values(l.manual)) {
-    games.push({ ...g, size: sizeOf(g), controller: pad[g.id], modes: modes[g.id], genres: genres[g.id], overrides: l.overrides[g.id] ?? {}, installed: true, owned: true });
+    const here = !gone.has(g.id);
+    games.push({ ...g, size: sizeOf(g), controller: pad[g.id], modes: modes[g.id], genres: genres[g.id], overrides: l.overrides[g.id] ?? {}, installed: here, owned: here });
   }
   return games;
 }
@@ -169,7 +173,8 @@ export async function getLibrary(): Promise<LibraryState> {
  */
 export async function installedIds(): Promise<string[]> {
   const l = await loadLib();
-  return [...l.installed, ...Object.keys(l.manual)];
+  const gone = new Set(l.manualGone ?? []);
+  return [...l.installed, ...Object.keys(l.manual).filter((id) => !gone.has(id))];
 }
 
 export async function applyScan(found: ScannedGame[], ownedFound: ScannedGame[], reports: ScanReport[]): Promise<LibraryState> {
@@ -329,6 +334,22 @@ export async function addManual(game: ScannedGame): Promise<Game> {
   return compose(l).find((g) => g.id === game.id)!;
 }
 
+/**
+ * Games added by hand have no launcher to say they were uninstalled, so their program is looked
+ * for: one that has gone (uninstalled, or its drive unplugged) takes the game out of sight, and it
+ * comes back by itself if the program does. Returns true when anything changed.
+ */
+export async function checkManual(isThere: (g: ScannedGame) => Promise<boolean | undefined>): Promise<boolean> {
+  const l = await loadLib();
+  const verdicts = await Promise.all(Object.values(l.manual).map(async (g) => [g.id, await isThere(g).catch(() => undefined)] as const));
+  const gone = verdicts.filter(([, v]) => v === false).map(([id]) => id).sort();
+  const was = [...(l.manualGone ?? [])].sort();
+  if (gone.join('|') === was.join('|')) return false;
+  l.manualGone = gone;
+  await saveLib();
+  return true;
+}
+
 export async function removeGame(id: string) {
   const l = await loadLib();
   delete l.manual[id];
@@ -337,6 +358,7 @@ export async function removeGame(id: string) {
   if (l.genres) delete l.genres[id];
   l.installed = l.installed.filter((x) => x !== id);
   l.owned = (l.owned ?? []).filter((x) => x !== id);
+  l.manualGone = (l.manualGone ?? []).filter((x) => x !== id);
   await saveLib();
 }
 
