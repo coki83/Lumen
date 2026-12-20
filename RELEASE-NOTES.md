@@ -26,5 +26,6 @@ You will see that blue box the first time. It appears because this build is not 
 
 ### New in {{version}}
 
-- **Games you added yourself leave when they are uninstalled.** A game added with Add a game → Add one on this PC is now checked for its program; once that file is gone, the game is out of the library, and it comes back by itself if the program returns (a drive plugged in again).
-- **Continue playing, Most played and Recently added only show games on this PC**, even with Not installed: Shown. Games you own but removed stay out of them.
+- **Remove games you added yourself, whenever you like.** A game added by hand is now checked for its program; once that file is gone it shows as not installed, and **Add a game → Remove games that are gone** lists them with a Remove button each (or Remove all). In Big Screen, a game's page has **Remove from library** for any game you added and any game that is not installed; it asks first and never touches your PC.
+- **Continue playing, Most played and Recently added only show games on this PC**, even with Not installed: Shown.
+- **Trailers for games you added yourself.** A game added by hand, or one with a short name like "PBZ", now finds its Steam page (and so its trailer, description and reviews) through the `steam_appid.txt` many games carry, Steam artwork, or the name of the folder it is installed in, not only its title.
