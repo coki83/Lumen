@@ -69,11 +69,11 @@ export function canPlayDash(): boolean {
 }
 
 /**
- * Plays the stream at `url` in `video`, muted and looping over its first `maxSeconds`.
+ * Plays the stream at `url` in `video`, muted, over its first `maxSeconds` (looping unless `loop` is false).
  * Segments are only fetched while the playhead is within reach of them, so a paused video
  * (a game in front, the screensaver up) downloads nothing. Returns a stop function.
  */
-export function playDash(video: HTMLVideoElement, url: string, opts: { height?: number; maxSeconds?: number; skipSeconds?: number; mayPlay?(): boolean; onError?(e: unknown): void } = {}): () => void {
+export function playDash(video: HTMLVideoElement, url: string, opts: { height?: number; maxSeconds?: number; skipSeconds?: number; loop?: boolean; mayPlay?(): boolean; onError?(e: unknown): void } = {}): () => void {
   const stop = new AbortController();
   const ms = new MediaSource();
   const objUrl = URL.createObjectURL(ms);
@@ -117,6 +117,7 @@ export function playDash(video: HTMLVideoElement, url: string, opts: { height?: 
     const sb = ms.addSourceBuffer(track.mime);
     await appended(sb, await get(track.init));
     // Most trailers open on a publisher card; start a few seconds in when the trailer is long enough.
+    // The first segment plays as soon as it lands; the rest follow while it plays.
     const skip = track.count * track.segSeconds > 40 ? Math.floor((opts.skipSeconds ?? 0) / track.segSeconds) : 0;
     const last = Math.min(track.count, skip + Math.ceil((opts.maxSeconds ?? 90) / track.segSeconds));
     if (skip) sb.timestampOffset = -skip * track.segSeconds;
@@ -128,7 +129,7 @@ export function playDash(video: HTMLVideoElement, url: string, opts: { height?: 
       if (i === skip && (opts.mayPlay?.() ?? true)) video.play().catch(() => undefined);
     }
     if (!stop.signal.aborted && ms.readyState === 'open') ms.endOfStream();
-    video.loop = true;
+    video.loop = opts.loop !== false;
   })().catch((e) => {
     if (!stop.signal.aborted) opts.onError?.(e);
   });

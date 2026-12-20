@@ -621,7 +621,7 @@ function Backdrop({ url, trailerFor }: { url?: string; trailerFor?: string }) {
   return (
     <div className="backdrop" aria-hidden>
       {url && <img key={url} src={url} alt="" />}
-      {trailerFor && <Trailer gameId={trailerFor} delay={1800} height={480} />}
+      {trailerFor && <Trailer gameId={trailerFor} height={480} />}
       <div className="backdrop-shade" />
     </div>
   );
@@ -702,7 +702,7 @@ function GamePage({ g, onClose, onEdit }: { g: Game; onClose(): void; onEdit(): 
       <div className="gamepage">
         <div className="gp-hero">
           {heroOf(g) ? <img src={heroOf(g)} alt="" /> : <FallbackArt g={g} wide bare />}
-          <Trailer gameId={g.id} delay={500} />
+          <Trailer gameId={g.id} />
           <button className="icon-btn gp-close" onClick={onClose} aria-label={t('Close')}><Icon name="close" /></button>
           <div className="gp-title">
             {a.logo ? <img className="gp-logo" src={a.logo} alt={titleOf(g)} onError={(e) => (e.currentTarget.style.display = 'none')} /> : <h2>{titleOf(g)}</h2>}

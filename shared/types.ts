@@ -229,7 +229,7 @@ export interface Settings {
   padCursor: boolean;
   /** Minutes of doing nothing before the screensaver starts. 0 turns it off. */
   screensaverMinutes: number;
-  screensaverScene: 'shuffle' | 'warp' | 'nebula' | 'planet' | 'comets' | 'galaxy' | 'rings' | 'orbit';
+  screensaverScene: 'shuffle' | 'trailers' | 'warp' | 'nebula' | 'planet' | 'comets' | 'galaxy' | 'rings' | 'orbit';
   screensaverWhere: 'bigscreen' | 'everywhere';
   screensaverClock: boolean;
   /** Show weather, news about your games and the Steam charts on the screensaver too. */

@@ -280,6 +280,7 @@ export function SettingsPanel({ onClose, tv = false, start }: { onClose(): void;
               <label className="row"><span className="lbl">View</span>
                 <select className="select" value={s.screensaverScene ?? 'shuffle'} onChange={(e) => set({ screensaverScene: e.target.value as Settings['screensaverScene'] })}>
                   <option value="shuffle">Shuffle (a new one every 90 seconds)</option>
+                  <option value="trailers">Library trailers — your games' trailers, one after another</option>
                   {SAVERS.map((v) => <option key={v.id} value={v.id}>{v.name} — {v.hint}</option>)}
                 </select>
               </label>
