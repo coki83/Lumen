@@ -198,6 +198,7 @@ export const pl: Record<string, string> = {
   'Sound & music': 'Dźwięk i muzyka',
   'Controls': 'Sterowanie',
   'Accounts': 'Konta',
+  'Launchers & accounts': 'Launchery i konta',
   'Artwork': 'Grafiki',
   'General': 'Ogólne',
   'Menus & weather': 'Menu i pogoda',
