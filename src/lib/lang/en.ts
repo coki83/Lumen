@@ -214,6 +214,7 @@ export const en: Record<string, string> = {
   'Sound & music': 'Sound & music',
   'Controls': 'Controls',
   'Accounts': 'Accounts',
+  'Launchers & accounts': 'Launchers & accounts',
   'Artwork': 'Artwork',
   'General': 'General',
   'Menus & weather': 'Menus & weather',

@@ -50,9 +50,9 @@ reads to find the new version. A version already released is never released twic
 
 ### Sign in to your accounts
 
-Settings → Launchers (or Settings → Accounts) has a **Sign in** button for every launcher. You sign in on the launcher's own web page in a separate window, so Lumen never sees your password; it keeps only a sign-in token, encrypted for your Windows account.
+Settings → Launchers & accounts lists every launcher once, with its installed games, its **Sign in** button and its on/off switch on the same row. Accounts used to be a tab of their own; now an account you sign in to is simply the one that launcher uses in Lumen, with nothing to set up a second time. Signing in to a launcher that was switched off switches it back on, and switching a launcher off leaves out its account's games too. You sign in on the launcher's own web page in a separate window, so Lumen never sees your password; it keeps only a sign-in token, encrypted for your Windows account.
 
-- **Steam, Epic Games, GOG**: the same sign-in other open launchers (Heroic, Playnite, Legendary) use. Loads every game you own, plus play time for Steam and Epic.
+- **Steam, Epic Games, GOG**: the same sign-in other open launchers (Heroic, Playnite, Legendary) use. Loads every game you own, plus play time for Steam and Epic. Signed in to Steam, your achievement progress needs no Web API key either, and the key fields step aside.
 - **Xbox**: Microsoft sign-in. Lists the PC games you've played with that account, including Game Pass.
 - **EA, Ubisoft, Battle.net, Amazon Games**: experimental. These launchers have no official way for other apps to read a library, so Lumen uses each one's own website sign-in. If a launcher changes its site, that sign-in can stop working; Settings shows the reason, and installed games still appear either way.
 
@@ -66,9 +66,9 @@ Settings → Launchers (or Settings → Accounts) has a **Sign in** button for e
 | Ubisoft, EA, Xbox, Battle.net | Through GOG Galaxy integrations | Connect those accounts inside GOG Galaxy (Settings → Integrations). They have no public way to read your library otherwise. |
 | Amazon Games | The Amazon Games app's local database | Nothing. |
 
-All of this is in Settings → Launchers, along with a switch to hide games that aren't installed. The toolbar has the same switch.
+All of this is in Settings → Launchers & accounts, along with a switch to hide games that aren't installed. The toolbar has the same switch.
 
-Any launcher can be switched off in Settings → Launchers, and Steam and Epic accept a custom folder. Any game's launch command can be overridden in its editor.
+Any launcher can be switched off in Settings → Launchers & accounts, and Steam and Epic accept a custom folder. Any game's launch command can be overridden in its editor.
 
 ## New to the library, and Single player
 
@@ -435,8 +435,8 @@ how many you have earned out of the total, the percentage, and a small bar that 
 go. You see it on the game page in Desktop view, bigger on the game page in Big Screen, and
 the plain total also shows in the store info line.
 
-The earned count comes from Steam, so it needs a Steam Web API key and your Steam ID in
-Settings. Without them Lumen still shows the game's total number of achievements from its
+The earned count comes from Steam, so it needs your Steam account signed in under Settings →
+Launchers & accounts, or a Steam Web API key and your Steam ID there. Without either, Lumen still shows the game's total number of achievements from its
 store page, just without your progress. Games from other launchers show the total only, since
 those launchers do not publish per game achievement data.
 
@@ -613,7 +613,7 @@ exists. A release without that file updates nobody.
 - Fan-made artwork from SteamGridDB needs a free key of your own in Settings → Artwork. Without one, or with one SteamGridDB has stopped accepting, the picker says so and the store artwork above it still works, since that needs no key.
 - Play time comes from Steam and Epic, plus games Lumen starts directly. Games from other launchers started through that launcher record the launch and date, but not the length.
 - Lumen does not install, update or uninstall games itself. The Install button hands off to the original launcher.
-- The scanners follow each launcher's current file and registry layout. If a launcher changes it, that source may show 0 games until the scanner is updated. Settings → Launchers shows what each scan found.
+- The scanners follow each launcher's current file and registry layout. If a launcher changes it, that source may show 0 games until the scanner is updated. Settings → Launchers & accounts shows what each scan found.
 
 ## Project layout
 

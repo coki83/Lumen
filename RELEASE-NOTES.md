@@ -26,6 +26,6 @@ You will see that blue box the first time. It appears because this build is not 
 
 ### New in {{version}}
 
-- **Trailers play behind the selected game.** Rest on a game for a moment and its Steam trailer fades in, silently, behind it: in Big Screen, on a game's page in the desktop view, and behind Home when the background is set to the game's artwork. Moving on brings the next game's trailer.
-- It plays the first minute and a half on a loop, fetches only a little ahead of what is on screen, and pauses while a game, another window or the screensaver is in front.
-- Turn it off in **Settings → Appearance → Play game trailers** (or **Settings → Big Screen**). Reduce motion turns it off too. Games with no Steam store page keep their still artwork.
+- **Accounts and launchers are one place.** Settings → Launchers & accounts shows each launcher once, with what it has installed, the account signed in to it and its on/off switch on the same row.
+- **The account you sign in to is the launcher's default.** Sign in once and that launcher brings in every game you own; there is nothing to set up a second time. Signing in to a launcher you had switched off turns it back on, and switching a launcher off now hides its account's games too.
+- **Signed in to Steam, no API key needed.** Your achievement progress comes from the signed-in Steam account; the Web API key and SteamID fields are only shown when you are not signed in.

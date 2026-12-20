@@ -226,14 +226,37 @@ function steamGame(appid: number, name: string, stats?: ScannedGame['stats']): S
   };
 }
 
+/** The short-lived Web API token the signed-in Steam store session hands out. */
+async function steamToken(): Promise<string | undefined> {
+  const ses = session.fromPartition(partitionFor('steam'));
+  const cfg: any = await (await ses.fetch('https://store.steampowered.com/pointssummary/ajaxgetasyncconfig', { headers: { 'User-Agent': UA } })).json();
+  return cfg?.data?.webapi_token || undefined;
+}
+
+/**
+ * The signed-in Steam account, for the things that used to need a Web API key typed into
+ * Settings (achievement progress). Undefined when nobody is signed in to Steam.
+ */
+export async function steamAccount(): Promise<{ steamId: string; token?: string } | undefined> {
+  const s = await load();
+  if (!s.steam) return undefined;
+  let token: string | undefined;
+  try { token = await steamToken(); } catch {}
+  return { steamId: s.steam.steamId, token };
+}
+
+/** Which launchers have a signed-in account, without touching the network. */
+export async function signedInIds(): Promise<Set<AccountId>> {
+  return new Set((await accountsInfo()).filter((a) => a.signedIn).map((a) => a.id));
+}
+
 async function steamGames(s: Stored): Promise<ScannedGame[]> {
   const ses = session.fromPartition(partitionFor('steam'));
   const steamId = s.steam!.steamId;
   // 1) Best: the same owned-games list the Steam client uses, with names and play time.
   //    The signed-in store session hands out a short-lived Web API token for this.
   try {
-    const cfg: any = await (await ses.fetch('https://store.steampowered.com/pointssummary/ajaxgetasyncconfig', { headers: { 'User-Agent': UA } })).json();
-    const token = cfg?.data?.webapi_token;
+    const token = await steamToken();
     if (token) {
       const r = await fetch(`https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?access_token=${encodeURIComponent(token)}&steamid=${steamId}&include_appinfo=1&include_played_free_games=1`);
       const j: any = r.ok ? await r.json() : null;
@@ -336,14 +359,19 @@ async function gogGames(s: Stored): Promise<ScannedGame[]> {
   return out;
 }
 
-/** Owned games from every signed-in account. Errors are stored per account and shown in Settings. */
-export async function accountGames(): Promise<{ games: ScannedGame[]; reports: { source: AccountId; owned: number; error?: string }[] }> {
+/**
+ * Owned games from every signed-in account. Errors are stored per account and shown in Settings.
+ * A launcher switched off in Settings → Launchers is left out, account and all: the one switch
+ * covers both what is installed and what the account owns.
+ */
+export async function accountGames(enabled: Partial<Record<string, boolean>> = {}): Promise<{ games: ScannedGame[]; reports: { source: AccountId; owned: number; error?: string }[] }> {
   const s = await load();
   const jobs: [AccountId, (s: Stored) => Promise<ScannedGame[]>][] = [];
-  if (s.steam) jobs.push(['steam', steamGames]);
-  if (s.epic) jobs.push(['epic', epicGames]);
-  if (s.gog) jobs.push(['gog', gogGames]);
-  for (const id of MORE_IDS) if (s.more?.[id]) jobs.push([id, (st) => PROVIDERS[id].games(st.more![id]!)]);
+  const on = (id: AccountId) => enabled[id] !== false;
+  if (s.steam && on('steam')) jobs.push(['steam', steamGames]);
+  if (s.epic && on('epic')) jobs.push(['epic', epicGames]);
+  if (s.gog && on('gog')) jobs.push(['gog', gogGames]);
+  for (const id of MORE_IDS) if (s.more?.[id] && on(id)) jobs.push([id, (st) => PROVIDERS[id].games(st.more![id]!)]);
   const results = await Promise.all(jobs.map(async ([id, fn]) => {
     try {
       return { id, games: await fn(s) };

@@ -198,6 +198,7 @@ export const tr: Record<string, string> = {
   'Sound & music': 'Ses ve müzik',
   'Controls': 'Kontroller',
   'Accounts': 'Hesaplar',
+  'Launchers & accounts': 'Başlatıcılar ve hesaplar',
   'Artwork': 'Görseller',
   'General': 'Genel',
   'Menus & weather': 'Menüler ve hava',
